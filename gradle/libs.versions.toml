@@ -1,13 +1,13 @@
-# [v1.0.0-r1] build(deps): lock SDK 36, NDK r29, CMake 3.31.1, Kotlin 2.1.20, and Compose M3 dependencies
+# [v1.0.0-r2] build(deps): heal version catalog to latest October 2026 releases (AGP 9.5.0, Kotlin 2.4.21, Compose BOM 2026.09.00)
 
 [versions]
-agp = "9.1.0"
-kotlin = "2.1.20"
-coreKtx = "1.16.0"
-lifecycleRuntimeKtx = "2.9.0"
-activityCompose = "1.10.1"
-composeBom = "2025.05.00"
-coroutines = "1.10.1"
+agp = "9.5.0"
+kotlin = "2.4.21"
+coreKtx = "1.19.1"
+lifecycleRuntimeKtx = "2.11.0"
+activityCompose = "1.13.0"
+composeBom = "2026.09.00"
+coroutines = "1.11.0"
 shizuku = "13.1.5"
 junit = "4.13.2"
 

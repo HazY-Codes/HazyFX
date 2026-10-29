@@ -7,6 +7,7 @@ commit_message.md/
 05_Memory_Telemetry/
 build/
 */build/
+.git.back/
 
 # Local configuration file (sdk path, etc)
 local.properties

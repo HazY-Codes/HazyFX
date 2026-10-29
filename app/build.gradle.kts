@@ -1,4 +1,4 @@
-// [v1.0.0-r1] build(app): configure dsp.hazy.fx with SDK 36, JDK 21, NDK r29, CMake 3.31.1, and aidl=false
+// [v1.0.0-r2] build(app): heal toolchain to SDK 36, NDK r30 (30.0.16248370), CMake 4.4.0, AGP 9.5.0, Kotlin 2.4.21
 // SPDX-License-Identifier: GPL-3.0-only
 
 plugins {
@@ -8,12 +8,12 @@ plugins {
 }
 
 val currentVersion = "1.0.0"
-val baseRevision = 1
+val baseRevision = 2
 
 android {
     namespace = "dsp.hazy.fx"
     compileSdk = 36
-    ndkVersion = "29.0.14206865"
+    ndkVersion = "30.0.16248370"
 
     defaultConfig {
         applicationId = "dsp.hazy.fx"
@@ -24,8 +24,8 @@ android {
 
         externalNativeBuild {
             cmake {
-                cppFlags("-std=c++20 -O3 -ffast-math -Wall -Wextra")
-                arguments("-DANDROID_STL=c++_shared")
+                cppFlags("-std=c++23 -O3 -ffast-math -Wall -Wextra")
+                arguments("-DANDROID_STL=c++_shared", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
             }
         }
 
@@ -43,7 +43,7 @@ android {
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.31.1"
+            version = "4.4.0"
         }
     }
 

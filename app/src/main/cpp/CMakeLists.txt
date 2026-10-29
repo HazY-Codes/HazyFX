@@ -1,10 +1,10 @@
-# [v1.0.0-r1] build(cpp): configure CMake 3.31.1 build for libhazyfx_dsp.so (NDK r29)
+# [v1.0.0-r2] build(cpp): configure CMake 4.4.0 build for libhazyfx_dsp.so (NDK r30)
 # SPDX-License-Identifier: GPL-3.0-only
 
-cmake_minimum_required(VERSION 3.31.1)
+cmake_minimum_required(VERSION 4.4.0)
 project("hazyfx_dsp" LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
