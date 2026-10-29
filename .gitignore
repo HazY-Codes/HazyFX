@@ -1,0 +1,90 @@
+commit_message.md/
+00 Intake Specs/
+01_Architecture/
+02 Prompts/
+03_Governance_Protocols/
+04_Functions_Tools/
+05_Memory_Telemetry/
+build/
+*/build/
+
+# Local configuration file (sdk path, etc)
+local.properties
+
+# Log, OS & non-standard document files
+*.log
+*.pdf
+*.doc
+*.docx
+*.ppt
+*.pptx
+*.xls
+*.xlsx
+*.bak
+*.swp
+*.tmp
+*~
+.DS_Store
+Thumbs.db
+
+# Android Studio & On-Device Native Build generated files
+captures/
+.externalNativeBuild/
+*/.externalNativeBuild/
+.cxx/
+*/.cxx/
+*.aab
+*.apk
+*.aar
+output-metadata.json
+
+# IntelliJ & Android Studio IDE
+*.iml
+.idea/
+misc.xml
+deploymentTargetDropDown.xml
+render.experimental.xml
+.vscode/
+
+# Android Code Studio (ACS) & RV2IDE on-device files
+.acside/
+.acs/
+*.acside
+symbol-cache/
+editor/
+
+# Mobile sync conflict archives and temporary conflict files
+_conflicts_archive/
+*/_conflicts_archive/
+*(conflict *)*
+*(conflict *).*
+.gitsync/
+.gitsync*
+
+# Prevent rogue duplicate source or standalone root directories on-device (root-anchored so app/.../core/ stays tracked)
+/core/
+/ruri-ui/
+/flutter/
+tengu/src/main/java/
+app/src/main/java/hs/
+
+# Keystore files (explicitly track app/debug.keystore for CI builds)
+*.jks
+*.keystore
+!app/debug.keystore
+
+# Google Services (e.g. APIs or Firebase)
+google-services.json
+
+# Android Profiling & Agent artifacts (keep 04_Functions_Tools/ and 05_Memory_Telemetry/ tracked)
+*.hprof
+.aider*
+.codegraph/
+.harness-progress.log
+
+# Non-standard specifications and wiki archives
+*_spec.md
+*_spec.json
+*_Wiki*
+*_wiki*
+EPOCH_HISTORY.md

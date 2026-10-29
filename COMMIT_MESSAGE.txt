@@ -1,6 +1,0 @@
-[v1.0.0-r1] feat(app): implement Milestone 1 Tier 1 DynamicsProcessing EQ, JNI RBJ biquad engine, and Material 3 OLED UI
-
-- Author standalone HazyFX (dsp.hazy.fx) Android project under GPL-3.0-only.
-- Implement 10-band ISO Parametric/Graphic EQ, Preamp, Static Unity MBC, and Brickwall Limiter via AOSP DynamicsProcessing.
-- Add EqualizerAPO / AutoEQ profile parser/exporter, NativeBiquadBridge C++ JNI magnitude evaluator, and ForegroundService session hooks.
-- Emit Layer A-F governance artifacts and Three-Key Memory Ratification.
