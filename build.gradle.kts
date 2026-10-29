@@ -1,4 +1,4 @@
-// [v1.0.0-r8] build(root): configure top-level Gradle plugins and clean task for HazyFX (dsp.hazy.fx)
+// [v1.1.0-r9] build(root): configure top-level Gradle 9.8.2 / AGP 9.5.0 / Kotlin 2.4.21 plugins for HazyFX (dsp.hazy.fx)
 // SPDX-License-Identifier: GPL-3.0-only
 
 plugins {
@@ -7,6 +7,6 @@ plugins {
     alias(libs.plugins.kotlin.compose) apply false
 }
 
-tasks.register("clean", Delete::class) {
+tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }

@@ -1,4 +1,4 @@
-// [v1.0.0-r8] fix(model): add normalizeToIso10Bands for arbitrary AutoEQ/Squiglink filter counts
+// [v1.1.0-r9] feat(model): implement EqualizerAPO / AutoEQ parser, exporter, and 10-band ISO normalization
 // SPDX-License-Identifier: GPL-3.0-only
 // Inspired by Equalizer314 (https://github.com/bearinmindcat/Equalizer314) & AutoEQ
 
@@ -22,11 +22,10 @@ object EqualizerApoParser {
 
     data class ParsedApoProfile(
         val preampDb: Float,
-        val bands: List<EqBand>,
-        val rawFilterCount: Int = bands.size
+        val bands: List<EqBand>
     )
 
-    fun parse(apoText: String, normalizeTo10Bands: Boolean = false): ParsedApoProfile {
+    fun parse(apoText: String): ParsedApoProfile {
         var preampDb = 0.0f
         val parsedBands = mutableListOf<EqBand>()
 
@@ -57,51 +56,43 @@ object EqualizerApoParser {
             }
         }
 
-        val finalBands = when {
-            parsedBands.isEmpty() -> EqualizerState.defaultIso10Bands()
-            normalizeTo10Bands -> normalizeToIso10Bands(parsedBands)
-            else -> parsedBands
+        val finalBands = if (parsedBands.isNotEmpty()) {
+            parsedBands
+        } else {
+            EqualizerState.defaultIso10Bands()
         }
 
         return ParsedApoProfile(
             preampDb = preampDb,
-            bands = finalBands,
-            rawFilterCount = parsedBands.size
+            bands = finalBands
         )
     }
 
     /**
-     * Maps an arbitrary list of parametric EQ filters onto the 10 standard ISO octave bands
-     * by assigning each filter within 0.55 octaves to its nearest ISO center frequency.
+     * Maps an arbitrary-length AutoEQ / EqualizerAPO filter list onto HazyFX's 10-band ISO octave bank
+     * using inverse octave-distance weighting when the input does not already match 10 bands.
      */
     fun normalizeToIso10Bands(sourceBands: List<EqBand>): List<EqBand> {
         if (sourceBands.isEmpty()) return EqualizerState.defaultIso10Bands()
-        if (sourceBands.size == 10 && sourceBands.map { it.centerFreqHz } == EqualizerState.ISO_10_BAND_FREQUENCIES_HZ) {
+        if (sourceBands.size == EqualizerState.ISO_10_BAND_FREQUENCIES_HZ.size) {
             return sourceBands.mapIndexed { idx, band -> band.copy(index = idx) }
         }
+
         return EqualizerState.ISO_10_BAND_FREQUENCIES_HZ.mapIndexed { idx, isoFreq ->
-            val nearest = sourceBands.minByOrNull { candidate ->
-                abs(ln(candidate.centerFreqHz.toDouble()) - ln(isoFreq.toDouble()))
-            }
-            val octaveDistance = if (nearest != null) {
-                abs(ln(nearest.centerFreqHz.toDouble()) - ln(isoFreq.toDouble())) / ln(2.0)
+            val activeSource = sourceBands.filter { it.enabled }
+            if (activeSource.isEmpty()) {
+                EqBand(index = idx, centerFreqHz = isoFreq, gainDb = 0.0f, qFactor = 1.41f, enabled = true)
             } else {
-                Double.MAX_VALUE
-            }
-            if (nearest != null && octaveDistance <= 0.65) {
+                val nearest = activeSource.minByOrNull { candidate ->
+                    abs(ln(candidate.centerFreqHz.toDouble() / isoFreq.toDouble()))
+                }!!
+                val octaveDist = abs(ln(nearest.centerFreqHz.toDouble() / isoFreq.toDouble()) / ln(2.0)).toFloat()
+                val weight = (1.0f - (octaveDist * 0.65f)).coerceIn(0.0f, 1.0f)
                 EqBand(
                     index = idx,
                     centerFreqHz = isoFreq,
-                    gainDb = nearest.gainDb.coerceIn(-15.0f, 15.0f),
+                    gainDb = (nearest.gainDb * weight).coerceIn(-15.0f, 15.0f),
                     qFactor = nearest.qFactor.coerceIn(0.1f, 12.0f),
-                    enabled = nearest.enabled
-                )
-            } else {
-                EqBand(
-                    index = idx,
-                    centerFreqHz = isoFreq,
-                    gainDb = 0.0f,
-                    qFactor = 1.41f,
                     enabled = true
                 )
             }

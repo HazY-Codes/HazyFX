@@ -1,4 +1,4 @@
-// [v1.0.0-r8] feat(model): define progressive DSP tiers, 10-band ISO parametric EQ models, and presets
+// [v1.1.0-r9] feat(model): add SpectrumTelemetryState, VisualizerCaptureMode, and live semanticVersion to EqModels
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx.model
@@ -33,6 +33,21 @@ enum class DspProcessingTier(
     )
 }
 
+enum class VisualizerCaptureMode(val label: String) {
+    LIVE_SESSION_VISUALIZER("Live Session FFT (1024-pt Visualizer)"),
+    ANALYTICAL_ENVELOPE_FALLBACK("Analytical Reference Spectrum (Idle/Preview)"),
+    PERMISSION_REQUIRED_FALLBACK("Analytical Spectrum (RECORD_AUDIO Optional)")
+}
+
+data class SpectrumTelemetryState(
+    val captureMode: VisualizerCaptureMode = VisualizerCaptureMode.ANALYTICAL_ENVELOPE_FALLBACK,
+    val attachedSessionId: Int = -1,
+    val logBinsDb: List<Float> = List(64) { -90.0f },
+    val peakHoldBinsDb: List<Float> = List(64) { -90.0f },
+    val bandGainReductionDb: List<Float> = List(10) { 0.0f },
+    val masterGainReductionDb: Float = 0.0f
+)
+
 data class EqBand(
     val index: Int,
     val centerFreqHz: Float,
@@ -59,7 +74,9 @@ data class EqPreset(
 )
 
 data class EqualizerState(
+    val semanticVersion: String = "v1.1.0-r9",
     val masterEnabled: Boolean = true,
+    val visualizerEnabled: Boolean = true,
     val activeTier: DspProcessingTier = DspProcessingTier.TIER_1_DYNAMICS_PROCESSING,
     val preampDb: Float = 0.0f,
     val bands: List<EqBand> = defaultIso10Bands(),
@@ -68,8 +85,7 @@ data class EqualizerState(
     val activeSessions: Set<Int> = emptySet(),
     val lastActivePackage: String = "System Media Output",
     val blockSizeSamples: Int = 1024,
-    val sampleRateHz: Float = 48000.0f,
-    val semanticVersion: String = "v1.0.0-r8"
+    val sampleRateHz: Float = 48000.0f
 ) {
     companion object {
         val ISO_10_BAND_FREQUENCIES_HZ: List<Float> = listOf(

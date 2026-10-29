@@ -1,0 +1,60 @@
+# [v1.1.0-r9] ci(github): Scheduled 6-Hour Health & Boundary Check workflow for HazyFX (dsp.hazy.fx)
+# SPDX-License-Identifier: GPL-3.0-only
+name: Scheduled Health & Boundary Check
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  health-check:
+    name: Verify HazyFX Boundaries, C++23 JNI Syntax & Compile Health
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Repository (Full History for Dynamic SemVer)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Android SDK 36, NDK r30 (30.0.16248370) & CMake 4.4.0
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;4.4.0" || true
+
+      - name: Setup Gradle 9.8.2
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant Execute Permission & Ensure Debug Keystore
+        run: |
+          chmod +x gradlew cleanup.sh 04_Functions_Tools/*.py .githooks/*
+          if [ ! -f app/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore app/debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Run Static Boundary, C++23 JNI & Dynamic SemVer Verification
+        run: |
+          python3 04_Functions_Tools/semver_manager.py status
+          python3 04_Functions_Tools/verify_hazyfx_project.py
+
+      - name: Dry-Run Full Module Compilation & JUnit 4 Host Test Suite
+        run: ./gradlew assembleDebug testDebugUnitTest --stacktrace

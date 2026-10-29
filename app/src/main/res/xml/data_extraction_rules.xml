@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- [v1.1.0-r9] feat(res): Android 12+ data extraction rules for HazyFX -->
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="." />
+    </cloud-backup>
+</data-extraction-rules>

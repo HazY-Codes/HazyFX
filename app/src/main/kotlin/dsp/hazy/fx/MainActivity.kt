@@ -1,4 +1,4 @@
-// [v1.0.0-r8] feat(app): implement MainActivity binding HazyFxForegroundService and EqualizerScreen
+// [v1.1.0-r9] feat(app): bind live SpectrumTelemetryState and visualizer toggle in MainActivity
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx
@@ -14,27 +14,41 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.lifecycleScope
 import dsp.hazy.fx.model.EqualizerState
 import dsp.hazy.fx.service.HazyFxForegroundService
 import dsp.hazy.fx.ui.EqualizerScreen
 import dsp.hazy.fx.ui.EqualizerViewModel
 import dsp.hazy.fx.ui.HazyFxTheme
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
     private val viewModel: EqualizerViewModel by viewModels()
     private var dspService: HazyFxForegroundService? = null
     private var serviceBound = false
+    private var telemetryCollectionJob: Job? = null
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             val binder = service as? HazyFxForegroundService.LocalBinder ?: return
-            dspService = binder.getService()
+            val boundService = binder.getService()
+            dspService = boundService
             serviceBound = true
-            dspService?.updateEqualizerState(viewModel.uiState.value)
+            boundService.updateEqualizerState(viewModel.uiState.value)
+
+            telemetryCollectionJob?.cancel()
+            telemetryCollectionJob = lifecycleScope.launch {
+                boundService.spectrumTelemetry.collect { telemetry ->
+                    viewModel.onServiceSpectrumTelemetry(telemetry)
+                }
+            }
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
+            telemetryCollectionJob?.cancel()
+            telemetryCollectionJob = null
             dspService = null
             serviceBound = false
         }
@@ -51,12 +65,18 @@ class MainActivity : ComponentActivity() {
             HazyFxTheme {
                 val state by viewModel.uiState.collectAsState()
                 val curve by viewModel.magnitudeCurveDb.collectAsState()
+                val spectrum by viewModel.spectrumTelemetry.collectAsState()
 
                 EqualizerScreen(
                     state = state,
                     magnitudeCurveDb = curve,
+                    spectrumTelemetry = spectrum,
                     onToggleMaster = { enabled ->
                         viewModel.setMasterEnabled(enabled)
+                        syncToService()
+                    },
+                    onToggleVisualizer = { enabled ->
+                        viewModel.setVisualizerEnabled(enabled)
                         syncToService()
                     },
                     onSelectTier = { tier ->
@@ -91,6 +111,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        telemetryCollectionJob?.cancel()
         if (serviceBound) {
             unbindService(connection)
             serviceBound = false

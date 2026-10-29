@@ -1,4 +1,4 @@
-// [v1.0.0-r8] build(app): add debug/release keystore signingConfigs, buildTypes, and lint CI resilience
+// [v1.1.0-r9] build(app): configure SDK 36, NDK r30 (30.0.16248370), CMake 4.4.0 (C++23), Kotlin 2.4.21 compilerOptions, signingConfigs, and dynamic SemVer
 // SPDX-License-Identifier: GPL-3.0-only
 
 import java.util.Properties
@@ -12,47 +12,16 @@ plugins {
 
 val versionPropsFile = rootProject.file("version.properties")
 val versionProps = Properties().apply {
-    if (versionPropsFile.exists()) {
+    if (versionPropsFile.isFile) {
         versionPropsFile.inputStream().use { load(it) }
     }
 }
 
-fun resolveGitRevisionCount(): Int = try {
-    val process = ProcessBuilder("git", "rev-list", "--count", "HEAD")
-        .directory(rootProject.projectDir)
-        .redirectErrorStream(true)
-        .start()
-    val output = process.inputStream.bufferedReader().readText().trim()
-    process.waitFor()
-    output.toIntOrNull() ?: 0
-} catch (_: Throwable) {
-    0
-}
-
-val semverMajor: Int = versionProps.getProperty("majorVersion", "1").toIntOrNull() ?: 1
-val semverMinor: Int = versionProps.getProperty("minorVersion", "0").toIntOrNull() ?: 0
-val semverPatch: Int = versionProps.getProperty("patchVersion", "0").toIntOrNull() ?: 0
-val propBaseRevision: Int = versionProps.getProperty("baseRevision", "5").toIntOrNull() ?: 5
-val gitRevisionCount: Int = resolveGitRevisionCount()
-val effectiveBaseRevision: Int = maxOf(propBaseRevision, gitRevisionCount)
-
-val appVersionCode: Int = when {
-    project.hasProperty("versionCode") -> project.property("versionCode").toString().toIntOrNull() ?: effectiveBaseRevision
-    System.getenv("REVISION") != null -> System.getenv("REVISION").toIntOrNull() ?: effectiveBaseRevision
-    else -> effectiveBaseRevision
-}
-
-val actualSemVer: String = when {
-    project.hasProperty("actualVersion") -> project.property("actualVersion").toString().removePrefix("v")
-    System.getenv("ACTUAL_VERSION") != null -> System.getenv("ACTUAL_VERSION").removePrefix("v")
-    else -> "$semverMajor.$semverMinor.$semverPatch"
-}
-
-val appVersionName: String = when {
-    project.hasProperty("versionName") -> project.property("versionName").toString()
-    System.getenv("VERSION_NAME") != null -> System.getenv("VERSION_NAME")
-    else -> "v$actualSemVer-r$appVersionCode"
-}
+val semverMajor = versionProps.getProperty("VERSION_MAJOR", "1").toInt()
+val semverMinor = versionProps.getProperty("VERSION_MINOR", "1").toInt()
+val semverPatch = versionProps.getProperty("VERSION_PATCH", "0").toInt()
+val buildRevision = versionProps.getProperty("VERSION_REVISION", "9").toInt()
+val semverFull = versionProps.getProperty("VERSION_NAME", "v${semverMajor}.${semverMinor}.${semverPatch}-r${buildRevision}")
 
 android {
     namespace = "dsp.hazy.fx"
@@ -63,14 +32,14 @@ android {
         applicationId = "dsp.hazy.fx"
         minSdk = 31
         targetSdk = 36
-        versionCode = appVersionCode
-        versionName = appVersionName
+        versionCode = buildRevision
+        versionName = semverFull
 
-        buildConfigField("String", "SEMVER_FULL", "\"$appVersionName\"")
+        buildConfigField("String", "SEMVER_FULL", "\"$semverFull\"")
         buildConfigField("int", "SEMVER_MAJOR", "$semverMajor")
         buildConfigField("int", "SEMVER_MINOR", "$semverMinor")
         buildConfigField("int", "SEMVER_PATCH", "$semverPatch")
-        buildConfigField("int", "BUILD_REVISION", "$appVersionCode")
+        buildConfigField("int", "BUILD_REVISION", "$buildRevision")
 
         externalNativeBuild {
             cmake {
@@ -78,8 +47,8 @@ android {
                 arguments(
                     "-DANDROID_STL=c++_shared",
                     "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
-                    "-DHAZYFX_VERSION_STRING=$appVersionName",
-                    "-DHAZYFX_REVISION=$appVersionCode"
+                    "-DHAZYFX_VERSION_STRING=\"$semverFull\"",
+                    "-DHAZYFX_REVISION=$buildRevision"
                 )
             }
         }
@@ -91,58 +60,53 @@ android {
 
     signingConfigs {
         getByName("debug") {
-            val ksFile = rootProject.file("app/debug.keystore")
-            if (!ksFile.exists() || ksFile.length() == 0L) {
-                try {
-                    ksFile.parentFile?.mkdirs()
-                    val p = ProcessBuilder(
-                        "keytool", "-genkeypair", "-v", "-keystore", ksFile.absolutePath,
-                        "-alias", "androiddebugkey", "-keyalg", "RSA", "-keysize", "2048",
-                        "-validity", "10000", "-storepass", "android", "-keypass", "android",
-                        "-dname", "CN=Android Debug,O=Android,C=US"
-                    ).start()
-                    p.waitFor()
-                } catch (_: Exception) {
-                }
+            val debugKeystore = file("debug.keystore")
+            if (debugKeystore.exists()) {
+                storeFile = debugKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
             }
-            if (ksFile.exists() && ksFile.length() > 0L) {
-                storeFile = ksFile
-            }
-            storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "android"
-            keyAlias = System.getenv("KEY_ALIAS") ?: "androiddebugkey"
-            keyPassword = System.getenv("KEY_PASSWORD") ?: "android"
         }
         create("release") {
-            val relKsFile = rootProject.file("app/release.keystore")
-            val dbgKsFile = rootProject.file("app/debug.keystore")
-            storeFile = when {
-                relKsFile.exists() && relKsFile.length() > 0L -> relKsFile
-                dbgKsFile.exists() && dbgKsFile.length() > 0L -> dbgKsFile
-                else -> null
+            val releaseKeystore = file("release.keystore")
+            val debugKeystore = file("debug.keystore")
+            if (releaseKeystore.exists()) {
+                storeFile = releaseKeystore
+                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "android"
+                keyAlias = System.getenv("KEY_ALIAS") ?: "androiddebugkey"
+                keyPassword = System.getenv("KEY_PASSWORD") ?: "android"
+            } else if (debugKeystore.exists()) {
+                storeFile = debugKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
             }
-            storePassword = System.getenv("RELEASE_KEYSTORE_PASSWORD")
-                ?: System.getenv("KEYSTORE_PASSWORD")
-                ?: "android"
-            keyAlias = System.getenv("RELEASE_KEY_ALIAS")
-                ?: System.getenv("KEY_ALIAS")
-                ?: "androiddebugkey"
-            keyPassword = System.getenv("RELEASE_KEY_PASSWORD")
-                ?: System.getenv("KEY_PASSWORD")
-                ?: "android"
+        }
+    }
+
+    sourceSets {
+        getByName("main") {
+            kotlin.srcDirs("src/main/kotlin")
+        }
+        getByName("test") {
+            kotlin.srcDirs("src/test/kotlin")
         }
     }
 
     buildTypes {
-        getByName("debug") {
+        debug {
+            isMinifyEnabled = false
             signingConfig = signingConfigs.getByName("debug")
         }
-        getByName("release") {
-            isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            signingConfig = signingConfigs.getByName("release")
         }
     }
 
@@ -168,22 +132,6 @@ android {
         compilerOptions {
             jvmTarget.set(JvmTarget.JVM_21)
         }
-    }
-
-    sourceSets {
-        getByName("main") {
-            java.directories.clear()
-            java.directories.add("src/main/kotlin")
-        }
-        getByName("test") {
-            java.directories.clear()
-            java.directories.add("src/test/kotlin")
-        }
-    }
-
-    lint {
-        abortOnError = false
-        checkReleaseBuilds = false
     }
 
     dependenciesInfo {

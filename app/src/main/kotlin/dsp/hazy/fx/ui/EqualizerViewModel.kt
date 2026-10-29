@@ -1,14 +1,16 @@
-// [v1.0.0-r8] feat(ui): implement EqualizerViewModel managing EQ bands, presets, APO import/export, and DSP tiers
+// [v1.1.0-r9] feat(ui): integrate real-time SpectrumTelemetryState and visualizer toggle into EqualizerViewModel
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx.ui
 
 import androidx.lifecycle.ViewModel
 import dsp.hazy.fx.dsp.NativeBiquadBridge
+import dsp.hazy.fx.dsp.SpectrumTelemetryEngine
 import dsp.hazy.fx.model.DspProcessingTier
 import dsp.hazy.fx.model.EqPreset
 import dsp.hazy.fx.model.EqualizerApoParser
 import dsp.hazy.fx.model.EqualizerState
+import dsp.hazy.fx.model.SpectrumTelemetryState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -16,7 +18,9 @@ import kotlinx.coroutines.flow.update
 
 class EqualizerViewModel : ViewModel() {
 
-    private val _uiState = MutableStateFlow(EqualizerState())
+    private val _uiState = MutableStateFlow(
+        EqualizerState(semanticVersion = NativeBiquadBridge.getEngineVersion())
+    )
     val uiState: StateFlow<EqualizerState> = _uiState.asStateFlow()
 
     private val _magnitudeCurveDb = MutableStateFlow(
@@ -27,8 +31,19 @@ class EqualizerViewModel : ViewModel() {
     )
     val magnitudeCurveDb: StateFlow<List<Float>> = _magnitudeCurveDb.asStateFlow()
 
+    private val _spectrumTelemetry = MutableStateFlow(
+        SpectrumTelemetryEngine.synthesizeAnalyticalSpectrum(_uiState.value)
+    )
+    val spectrumTelemetry: StateFlow<SpectrumTelemetryState> = _spectrumTelemetry.asStateFlow()
+
     fun setMasterEnabled(enabled: Boolean) {
         _uiState.update { it.copy(masterEnabled = enabled) }
+        recomputeMagnitudeAndSpectrum()
+    }
+
+    fun setVisualizerEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(visualizerEnabled = enabled) }
+        recomputeMagnitudeAndSpectrum()
     }
 
     fun selectProcessingTier(tier: DspProcessingTier) {
@@ -38,7 +53,7 @@ class EqualizerViewModel : ViewModel() {
     fun updatePreampDb(preampDb: Float) {
         val clamped = preampDb.coerceIn(-15.0f, 15.0f)
         _uiState.update { it.copy(preampDb = clamped, activePresetName = "Custom") }
-        recomputeMagnitudeCurve()
+        recomputeMagnitudeAndSpectrum()
     }
 
     fun updateBandGain(index: Int, gainDb: Float) {
@@ -49,13 +64,14 @@ class EqualizerViewModel : ViewModel() {
             }
             current.copy(bands = updatedBands, activePresetName = "Custom")
         }
-        recomputeMagnitudeCurve()
+        recomputeMagnitudeAndSpectrum()
     }
 
     fun updateLimiterEnabled(enabled: Boolean) {
         _uiState.update { current ->
             current.copy(limiter = current.limiter.copy(enabled = enabled))
         }
+        recomputeMagnitudeAndSpectrum()
     }
 
     fun applyPreset(preset: EqPreset) {
@@ -66,19 +82,20 @@ class EqualizerViewModel : ViewModel() {
                 activePresetName = preset.name
             )
         }
-        recomputeMagnitudeCurve()
+        recomputeMagnitudeAndSpectrum()
     }
 
     fun importEqualizerApoProfile(apoText: String) {
         val parsed = EqualizerApoParser.parse(apoText)
+        val normalizedBands = EqualizerApoParser.normalizeToIso10Bands(parsed.bands)
         _uiState.update { current ->
             current.copy(
                 preampDb = parsed.preampDb,
-                bands = parsed.bands,
+                bands = normalizedBands,
                 activePresetName = "Imported APO Profile"
             )
         }
-        recomputeMagnitudeCurve()
+        recomputeMagnitudeAndSpectrum()
     }
 
     fun exportEqualizerApoProfile(): String {
@@ -86,12 +103,20 @@ class EqualizerViewModel : ViewModel() {
         return EqualizerApoParser.export(current.preampDb, current.bands)
     }
 
-    private fun recomputeMagnitudeCurve() {
+    fun onServiceSpectrumTelemetry(telemetry: SpectrumTelemetryState) {
+        _spectrumTelemetry.value = telemetry
+    }
+
+    private fun recomputeMagnitudeAndSpectrum() {
         val current = _uiState.value
         _magnitudeCurveDb.value = NativeBiquadBridge.computeFrequencyResponseCurveDb(
             bands = current.bands,
             preampDb = current.preampDb,
             sampleRate = current.sampleRateHz
+        )
+        _spectrumTelemetry.value = SpectrumTelemetryEngine.synthesizeAnalyticalSpectrum(
+            state = current,
+            mode = _spectrumTelemetry.value.captureMode
         )
     }
 }

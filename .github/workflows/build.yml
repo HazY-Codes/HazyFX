@@ -1,0 +1,73 @@
+# [v1.1.0-r9] ci(github): Android CI Build & Verify workflow for HazyFX (dsp.hazy.fx)
+# SPDX-License-Identifier: GPL-3.0-only
+name: Android CI Build & Verify
+
+on:
+  push:
+    branches: [ "main", "master", "develop", "Debug", "debug" ]
+  pull_request:
+    branches: [ "main", "master", "develop", "Debug", "debug" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: JDK 21, SDK 36, NDK r30 & CMake 4.4.0 Build Matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Repository (Full History for Dynamic SemVer)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Android SDK 36, NDK r30 (30.0.16248370) & CMake 4.4.0
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;4.4.0" || true
+
+      - name: Setup Gradle 9.8.2 Cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant Execute Permission & Ensure Debug Keystore
+        run: |
+          chmod +x gradlew cleanup.sh 04_Functions_Tools/*.py .githooks/*
+          if [ ! -f app/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore app/debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Verify Dynamic SemVer, Zero-AIDL & Project Boundaries (06-runner + shoden)
+        run: |
+          python3 04_Functions_Tools/semver_manager.py status
+          python3 04_Functions_Tools/verify_hazyfx_project.py
+
+      - name: Assemble Debug APK (libhazyfx_dsp.so C++23 JNI + Compose OLED UI)
+        run: ./gradlew assembleDebug --stacktrace
+
+      - name: Run JUnit 4 Host Unit Tests (DSP, RBJ Biquad, FFT & EqualizerAPO)
+        run: ./gradlew testDebugUnitTest --stacktrace
+
+      - name: Upload HazyFX Debug APK & Telemetry Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: HazyFX-Debug-APK
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            04_Functions_Tools/build_telemetry_payload.json

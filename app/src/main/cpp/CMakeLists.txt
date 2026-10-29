@@ -1,19 +1,19 @@
-# [v1.0.0-r3] build(cpp): configure CMake 4.4.0 build for libhazyfx_dsp.so with dynamic SemVer macros
+# [v1.1.0-r9] build(cpp): configure CMake 4.4.0 C++23 build for libhazyfx_dsp.so (NDK r30 30.0.16248370)
 # SPDX-License-Identifier: GPL-3.0-only
 
 cmake_minimum_required(VERSION 4.4.0)
-project("hazyfx_dsp" VERSION 1.0.0 LANGUAGES CXX)
+project("hazyfx_dsp" LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 if(NOT DEFINED HAZYFX_VERSION_STRING)
-    set(HAZYFX_VERSION_STRING "v1.0.0-r3")
+    set(HAZYFX_VERSION_STRING "v1.1.0-r9")
 endif()
 
 if(NOT DEFINED HAZYFX_REVISION)
-    set(HAZYFX_REVISION 3)
+    set(HAZYFX_REVISION 9)
 endif()
 
 add_library(

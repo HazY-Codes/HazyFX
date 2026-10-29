@@ -1,0 +1,15 @@
+{
+  "self_healing_recovery_manifest": {
+    "schema_version": "1.1.0",
+    "storage_location": "04_Functions_Tools/self_healing_recovery_manifest.json",
+    "healer_agent": "12-healer",
+    "restorer_agent": "13-restorer",
+    "project_id": "HazyFX",
+    "target_namespace": "dsp.hazy.fx",
+    "active_revision": "[v1.1.0-r9]",
+    "heal_cycle_count": 0,
+    "rollback_required": false,
+    "status": "HEALTHY_FIRST_ATTEMPT_PASS",
+    "verification_command_ref": "python3 04_Functions_Tools/verify_hazyfx_project.py"
+  }
+}

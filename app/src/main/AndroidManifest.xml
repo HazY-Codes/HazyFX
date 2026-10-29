@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- [v1.0.0-r8] fix(manifest): link adaptive launcher icons, Theme.HazyFX, and API 31+ data extraction rules -->
+<!-- [v1.1.0-r9] feat(manifest): declare HazyFX permissions, OLED theme, adaptive launcher icons, ForegroundService, and AudioSessionReceiver -->
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Standard Rootless Tier 1: DynamicsProcessing & Visualizer permissions -->
+    <!-- Standard Rootless Tier 1: DynamicsProcessing & Visualizer FFT permissions -->
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -19,7 +19,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.HazyFX">
+        android:theme="@style/Theme.HazyFX.Oled">
 
         <activity
             android:name=".MainActivity"

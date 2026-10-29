@@ -1,0 +1,121 @@
+# [v1.1.0-r9] ci(github): Build & Publish Signed Release workflow for HazyFX (dsp.hazy.fx)
+# SPDX-License-Identifier: GPL-3.0-only
+name: Build & Publish Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release Tag (e.g. v1.1.0-r9)'
+        required: false
+        default: 'v1.1.0-r9'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Compile Signed Release APK & Publish GitHub Release
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout Repository (Full History for Dynamic SemVer)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Android SDK 36, NDK r30 (30.0.16248370) & CMake 4.4.0
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;4.4.0" || true
+
+      - name: Setup Gradle 9.8.2
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant Execute Permissions
+        run: chmod +x gradlew cleanup.sh 04_Functions_Tools/*.py .githooks/*
+
+      - name: Verify Dynamic SemVer & Architectural Boundaries (06-runner + shoden)
+        run: |
+          python3 04_Functions_Tools/semver_manager.py status
+          python3 04_Functions_Tools/verify_hazyfx_project.py
+
+      - name: Decode Signing Keystore (with Debug Keystore Fallback)
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 || secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ ! -f app/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore app/debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
+            echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > app/release.keystore
+          else
+            cp app/debug.keystore app/release.keystore
+          fi
+
+      - name: Compile Signed Release & Debug APKs + Run Unit Tests
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.RELEASE_KEYSTORE_PASSWORD || 'android' }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS || secrets.RELEASE_KEY_ALIAS || 'androiddebugkey' }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD || 'android' }}
+        run: |
+          ./gradlew assembleRelease assembleDebug testDebugUnitTest --stacktrace
+
+      - name: Prepare Release Assets & SHA-256 Checksums
+        id: prep_assets
+        run: |
+          mkdir -p release_dist
+          PROP_VERSION=$(grep -E '^VERSION_NAME=' version.properties | cut -d'=' -f2 | tr -d '[:space:]')
+          VERSION_TAG="${{ github.ref_name }}"
+          if [[ "$VERSION_TAG" == "main" || "$VERSION_TAG" == "master" || "$VERSION_TAG" == "develop" || -z "$VERSION_TAG" ]]; then
+            VERSION_TAG="${{ inputs.release_tag }}"
+            if [ -z "$VERSION_TAG" ]; then
+              VERSION_TAG="${PROP_VERSION:-v1.1.0-r9}"
+            fi
+          fi
+          echo "version_tag=$VERSION_TAG" >> $GITHUB_OUTPUT
+
+          REL_APK=$(find app/build/outputs/apk/release/ -name "*.apk" 2>/dev/null | head -n 1)
+          if [ -n "$REL_APK" ]; then
+            cp "$REL_APK" "release_dist/HazyFX-${VERSION_TAG}-release.apk"
+          fi
+
+          DBG_APK=$(find app/build/outputs/apk/debug/ -name "*.apk" 2>/dev/null | head -n 1)
+          if [ -n "$DBG_APK" ]; then
+            cp "$DBG_APK" "release_dist/HazyFX-${VERSION_TAG}-debug.apk"
+          fi
+
+          cp 04_Functions_Tools/build_telemetry_payload.json "release_dist/build_telemetry_payload-${VERSION_TAG}.json"
+          cd release_dist
+          sha256sum * > SHA256SUMS.txt
+
+      - name: Upload Release Distribution Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: HazyFX-Release-${{ steps.prep_assets.outputs.version_tag }}
+          path: release_dist/*
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release_dist/*
+          generate_release_notes: true

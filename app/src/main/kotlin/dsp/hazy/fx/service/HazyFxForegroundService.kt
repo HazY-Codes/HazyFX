@@ -1,4 +1,4 @@
-// [v1.0.0-r8] feat(service): implement foreground audio DSP service managing Tier 1/2/3 engines
+// [v1.1.0-r9] feat(service): wire SpectrumTelemetryEngine session capture into HazyFxForegroundService
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx.service
@@ -13,11 +13,13 @@ import android.os.Binder
 import android.os.IBinder
 import dsp.hazy.fx.dsp.EngineTelemetryResult
 import dsp.hazy.fx.dsp.HazyFxDspEngine
+import dsp.hazy.fx.dsp.SpectrumTelemetryEngine
 import dsp.hazy.fx.dsp.Tier1DynamicsProcessingEngine
 import dsp.hazy.fx.dsp.Tier2ShizukuCaptureEngine
 import dsp.hazy.fx.dsp.Tier3RootSoundFxEngine
 import dsp.hazy.fx.model.DspProcessingTier
 import dsp.hazy.fx.model.EqualizerState
+import dsp.hazy.fx.model.SpectrumTelemetryState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,6 +38,15 @@ class HazyFxForegroundService : Service() {
 
     private val _state = MutableStateFlow(EqualizerState())
     val state: StateFlow<EqualizerState> = _state.asStateFlow()
+
+    private val _spectrumTelemetry = MutableStateFlow(
+        SpectrumTelemetryEngine.synthesizeAnalyticalSpectrum(_state.value)
+    )
+    val spectrumTelemetry: StateFlow<SpectrumTelemetryState> = _spectrumTelemetry.asStateFlow()
+
+    private val spectrumEngine = SpectrumTelemetryEngine { updatedTelemetry ->
+        _spectrumTelemetry.value = updatedTelemetry
+    }
 
     companion object {
         private const val CHANNEL_ID = "hazyfx_dsp_engine_channel"
@@ -63,6 +74,7 @@ class HazyFxForegroundService : Service() {
                         )
                     }
                     resolveEngine(_state.value.activeTier).attachSession(sessionId, packageName, _state.value)
+                    spectrumEngine.attachToSession(sessionId, _state.value)
                 }
             }
             AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION -> {
@@ -71,6 +83,8 @@ class HazyFxForegroundService : Service() {
                     _state.update { current ->
                         current.copy(activeSessions = current.activeSessions - sessionId)
                     }
+                    val remainingSession = _state.value.activeSessions.firstOrNull() ?: -1
+                    spectrumEngine.attachToSession(remainingSession, _state.value)
                 }
             }
         }
@@ -81,10 +95,12 @@ class HazyFxForegroundService : Service() {
 
     fun updateEqualizerState(newState: EqualizerState): EngineTelemetryResult {
         _state.value = newState
+        spectrumEngine.onStateChanged(newState)
         return resolveEngine(newState.activeTier).applyState(newState)
     }
 
     override fun onDestroy() {
+        spectrumEngine.releaseVisualizer()
         tier1Engine.releaseAll()
         tier2Engine.releaseAll()
         tier3Engine.releaseAll()
@@ -111,7 +127,7 @@ class HazyFxForegroundService : Service() {
 
     private fun buildForegroundNotification(currentState: EqualizerState): Notification =
         Notification.Builder(this, CHANNEL_ID)
-            .setContentTitle("HazyFX (${currentState.activeTier.title})")
+            .setContentTitle("HazyFX ${currentState.semanticVersion} (${currentState.activeTier.title})")
             .setContentText("Preset: ${currentState.activePresetName} • Sessions: ${currentState.activeSessions.size}")
             .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
             .setOngoing(true)

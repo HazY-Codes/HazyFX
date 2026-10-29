@@ -1,0 +1,47 @@
+{
+  "agsl_visualizer_shader_uniforms": {
+    "schema_version": "1.1.0-r9",
+    "module": ":app",
+    "namespace": "dsp.hazy.fx.ui.shader",
+    "owner_agent": "04-themer",
+    "pantheon_enforcer": "suzu",
+    "shader_name": "HazyFxSpectrumGlowShader",
+    "api_target": {
+      "runtime_shader_min_sdk": 33,
+      "canvas_fallback_sdk_range": "31..32"
+    },
+    "fft_telemetry_ballistics": {
+      "capture_size_samples": 1024,
+      "log_bin_count": 64,
+      "min_freq_hz": 20.0,
+      "max_freq_hz": 20000.0,
+      "floor_db": -90.0,
+      "ceiling_db": 0.0,
+      "alpha_attack": 0.65,
+      "alpha_release": 0.18
+    },
+    "optical_glassmorphism": {
+      "oled_background_argb": "0xFF000000",
+      "backdrop_blur_radius_px": 28.0,
+      "surface_alpha": 0.78,
+      "refractive_border_stroke_dp": 1.0,
+      "curve_glow_sigma_px": 14.0,
+      "spectrum_fill_top_alpha": 0.52,
+      "spectrum_fill_bottom_alpha": 0.06
+    },
+    "uniforms": {
+      "uResolution": "float2",
+      "uPreampGainDb": "float",
+      "uMeanSpectrumEnergy": "float",
+      "uPeakGainReductionDb": "float",
+      "uLimiterThresholdNorm": "float",
+      "uLimiterActive": "int",
+      "uPrimaryCurveColor": "half4(0.0, 0.898, 1.0, 1.0)",
+      "uSpectrumFillColor": "half4(0.702, 0.533, 1.0, 0.52)",
+      "uLimiterLineColor": "half4(1.0, 0.792, 0.157, 0.88)",
+      "uPeakHoldMintColor": "half4(0.412, 0.941, 0.682, 0.90)",
+      "min_text_contrast_guard": 4.5,
+      "min_ui_contrast_guard": 3.0
+    }
+  }
+}

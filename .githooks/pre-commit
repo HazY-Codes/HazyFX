@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# [v1.1.0-r9] build(semver): run deterministic verification before commit
+set -euo pipefail
+python3 04_Functions_Tools/verify_hazyfx_project.py

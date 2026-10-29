@@ -1,4 +1,4 @@
-// [v1.0.0-r8] fix(dsp): add JNI nativeGetEngineVersion introspection with pure-Kotlin fallback
+// [v1.1.0-r9] feat(dsp): expose JNI RBJ biquad curve, engine version, and FFT log-bin decimator with Kotlin fallbacks
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx.dsp
@@ -12,6 +12,8 @@ import kotlin.math.pow
 import kotlin.math.sin
 
 object NativeBiquadBridge {
+
+    const val FALLBACK_ENGINE_VERSION = "v1.1.0-r9"
 
     private var nativeLoaded = false
 
@@ -35,15 +37,34 @@ object NativeBiquadBridge {
         numPoints: Int
     ): FloatArray
 
-    fun getEngineVersion(fallbackVersion: String = "v1.0.0-r8"): String {
+    private external fun nativeDecimateFftLogBins(
+        fftBytes: ByteArray,
+        numBins: Int
+    ): FloatArray
+
+    fun getEngineVersion(): String {
         if (nativeLoaded) {
             return try {
                 nativeGetEngineVersion()
             } catch (_: Throwable) {
-                fallbackVersion
+                FALLBACK_ENGINE_VERSION
             }
         }
-        return fallbackVersion
+        return FALLBACK_ENGINE_VERSION
+    }
+
+    fun decimateFftLogBins(
+        fftBytes: ByteArray,
+        numBins: Int = SpectrumTelemetryEngine.DEFAULT_LOG_BIN_COUNT
+    ): FloatArray {
+        if (nativeLoaded) {
+            return try {
+                nativeDecimateFftLogBins(fftBytes, numBins)
+            } catch (_: Throwable) {
+                SpectrumTelemetryEngine.decimateFftToLogBins(fftBytes, numBins)
+            }
+        }
+        return SpectrumTelemetryEngine.decimateFftToLogBins(fftBytes, numBins)
     }
 
     fun computeFrequencyResponseCurveDb(
@@ -73,8 +94,7 @@ object NativeBiquadBridge {
         sampleRate: Float = 48000.0f,
         numPoints: Int = 128
     ): List<Float> {
-        val safePoints = numPoints.coerceIn(16, 2048)
-        val safeSampleRate = max(8000.0f, sampleRate).toDouble()
+        val safePoints = max(16, numPoints)
         val minLog = log10(20.0)
         val maxLog = log10(20000.0)
 
@@ -89,7 +109,7 @@ object NativeBiquadBridge {
                         gainDb = band.gainDb.toDouble(),
                         qFactor = band.qFactor.toDouble(),
                         evalFreqHz = evalHz,
-                        sampleRate = safeSampleRate
+                        sampleRate = sampleRate.toDouble()
                     )
                 }
             }
@@ -104,12 +124,13 @@ object NativeBiquadBridge {
         evalFreqHz: Double,
         sampleRate: Double
     ): Double {
-        val clampedFreq = freqHz.coerceIn(10.0, sampleRate * 0.495)
-        val a = 10.0.pow(gainDb.coerceIn(-24.0, 24.0) / 40.0)
-        val w0 = 2.0 * Math.PI * clampedFreq / sampleRate
+        val safeSampleRate = max(8000.0, sampleRate)
+        if (freqHz <= 0.0 || freqHz >= safeSampleRate * 0.499) return 0.0
+        val a = 10.0.pow(gainDb / 40.0)
+        val w0 = 2.0 * Math.PI * freqHz / safeSampleRate
         val cosW0 = cos(w0)
         val sinW0 = sin(w0)
-        val alpha = sinW0 / (2.0 * qFactor.coerceIn(0.1, 24.0))
+        val alpha = sinW0 / (2.0 * max(0.1, qFactor))
 
         val a0 = 1.0 + alpha / a
         val b0 = (1.0 + alpha * a) / a0
@@ -118,7 +139,7 @@ object NativeBiquadBridge {
         val a1 = (-2.0 * cosW0) / a0
         val a2 = (1.0 - alpha / a) / a0
 
-        val w = 2.0 * Math.PI * evalFreqHz / sampleRate
+        val w = 2.0 * Math.PI * evalFreqHz / safeSampleRate
         val cosW = cos(w)
         val cos2W = cos(2.0 * w)
         val sinW = sin(w)

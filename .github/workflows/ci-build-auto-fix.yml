@@ -1,0 +1,104 @@
+# [v1.1.0-r9] ci(github): Android CI & Self-Healing Auto-Fix workflow for HazyFX (12-healer / 13-restorer)
+# SPDX-License-Identifier: GPL-3.0-only
+name: Android CI & Gemini Auto-Fix
+
+on:
+  push:
+    branches: [ "main", "master", "develop", "Debug", "debug" ]
+  pull_request:
+    branches: [ "main", "master", "develop", "Debug", "debug" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+
+jobs:
+  build-and-verify:
+    name: Build, Verify & Self-Heal (12-healer / 13-restorer)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout Repository (Full History for Dynamic SemVer)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Set up Android SDK 36, NDK r30 (30.0.16248370) & CMake 4.4.0
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;4.4.0" || true
+
+      - name: Setup Gradle 9.8.2
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Grant Execute Permission & Ensure Debug Keystore
+        run: |
+          chmod +x gradlew cleanup.sh 04_Functions_Tools/*.py .githooks/*
+          if [ ! -f app/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore app/debug.keystore \
+              -storepass android \
+              -alias androiddebugkey \
+              -keypass android \
+              -keyalg RSA \
+              -keysize 2048 \
+              -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Run Dynamic SemVer & Architectural Boundary Verification
+        id: py_verify
+        run: |
+          set -o pipefail
+          python3 04_Functions_Tools/semver_manager.py status 2>&1 | tee verify_output.log
+          python3 04_Functions_Tools/verify_hazyfx_project.py 2>&1 | tee -a verify_output.log
+
+      - name: Build Debug APK & Run JUnit 4 Host Unit Tests
+        id: gradle_build
+        run: |
+          set -o pipefail
+          ./gradlew assembleDebug testDebugUnitTest --stacktrace 2>&1 | tee build_output.log
+
+      - name: Upload Build Artifacts on Success
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hazyfx-debug-apk
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            04_Functions_Tools/build_telemetry_payload.json
+
+      - name: Diagnose & Self-Heal Build Errors (07-patcher -> 12-healer -> 13-restorer)
+        if: failure()
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "${GEMINI_API_KEY:-}" ]; then
+            echo "GEMINI_API_KEY not configured; skipping automated self-healing repair."
+            exit 0
+          fi
+          npm install -g @google/gemini-cli || true
+          tail -n 120 build_output.log > error_tail.log || true
+          if command -v gemini &> /dev/null; then
+            gemini -p "Analyze error_tail.log for HazyFX (dsp.hazy.fx) and apply minimal atomic fixes adhering to GPL-3.0-only, SDK 36, NDK r30 (30.0.16248370), CMake 4.4.0 (C++23), and Kotlin 2.4.21." --yolo || true
+          fi
+          if [ -n "$(git status --porcelain)" ]; then
+            if python3 04_Functions_Tools/verify_hazyfx_project.py && ./gradlew assembleDebug testDebugUnitTest; then
+              VER_NAME=$(grep -E '^VERSION_NAME=' version.properties | head -n 1 | cut -d'=' -f2 | tr -d '[:space:]')
+              VER_NAME=${VER_NAME:-v1.1.0-r9}
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add -A
+              git commit -m "[${VER_NAME}] fix(build): automated CI self-healing repair [skip ci]"
+              git push
+            fi
+          fi

@@ -1,4 +1,4 @@
-// [v1.0.0-r8] feat(ui): implement WCAG 2.2 AA OLED Material 3 Expressive theme for HazyFX
+// [v1.1.0-r9] feat(ui): add SpectrumPeakMint token to WCAG 2.2 AA OLED Material 3 Expressive theme
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx.ui
@@ -14,6 +14,7 @@ object HazyFxTokens {
     val PrimaryCyanElectric = Color(0xFF00E5FF)
     val SecondaryVioletPulse = Color(0xFFB388FF)
     val TertiaryAmberLimiter = Color(0xFFFFCA28)
+    val SpectrumPeakMint = Color(0xFF69F0AE)
     val ErrorClipAlert = Color(0xFFFF5252)
     val TextPrimaryHighEmphasis = Color(0xFFF5F7FA)
     val TextSecondaryMediumEmphasis = Color(0xFF9AA5B1)

@@ -1,4 +1,4 @@
-// [v1.0.0-r8] feat(ui): implement Material 3 Expressive EqualizerScreen with DAW response curve and 10-band sliders
+// [v1.1.0-r9] feat(ui): integrate real-time FFT spectrum analyzer, gain-reduction metering, and AGSL OLED shader into EqualizerScreen
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx.ui
@@ -28,22 +28,24 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dsp.hazy.fx.model.DspProcessingTier
 import dsp.hazy.fx.model.EqBand
 import dsp.hazy.fx.model.EqualizerState
+import dsp.hazy.fx.model.SpectrumTelemetryState
+import dsp.hazy.fx.ui.AgslSpectrumShader.drawSpectrumAndEqCanvas
 import java.util.Locale
 
 @Composable
 fun EqualizerScreen(
     state: EqualizerState,
     magnitudeCurveDb: List<Float>,
+    spectrumTelemetry: SpectrumTelemetryState,
     onToggleMaster: (Boolean) -> Unit,
+    onToggleVisualizer: (Boolean) -> Unit,
     onSelectTier: (DspProcessingTier) -> Unit,
     onPreampChanged: (Float) -> Unit,
     onBandGainChanged: (Int, Float) -> Unit,
@@ -59,7 +61,7 @@ fun EqualizerScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // Header Bar
+        // Header Bar with Live SemVer Telemetry Badge
         Card(
             colors = CardDefaults.cardColors(containerColor = HazyFxTokens.ElevatedCardSurface),
             shape = RoundedCornerShape(16.dp),
@@ -72,13 +74,24 @@ fun EqualizerScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
-                    Text(
-                        text = "HazyFX Audio DSP (${state.semanticVersion})",
-                        color = HazyFxTokens.TextPrimaryHighEmphasis,
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.Bold
-                    )
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = "HazyFX Audio DSP",
+                            color = HazyFxTokens.TextPrimaryHighEmphasis,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = state.semanticVersion,
+                            color = HazyFxTokens.PrimaryCyanElectric,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
                     Text(
                         text = "${state.activeTier.title} • ${state.lastActivePackage}",
                         color = HazyFxTokens.TextSecondaryMediumEmphasis,
@@ -132,28 +145,78 @@ fun EqualizerScreen(
             }
         }
 
-        // DAW-Style Frequency Response & Limiter Threshold Curve
+        // DAW-Style AGSL Real-Time FFT Spectrum, Gain-Reduction Meter & RBJ Biquad Curve
         Card(
             colors = CardDefaults.cardColors(containerColor = HazyFxTokens.ElevatedCardSurface),
             shape = RoundedCornerShape(16.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(14.dp)) {
-                Text(
-                    text = "Real-Time Biquad Magnitude Response (-18 dB to +18 dB)",
-                    color = HazyFxTokens.TextPrimaryHighEmphasis,
-                    fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp
-                )
-                Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = "Real-Time 64-Bin FFT Spectrum & RBJ Biquad Curve",
+                            color = HazyFxTokens.TextPrimaryHighEmphasis,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 13.sp
+                        )
+                        Text(
+                            text = String.format(
+                                Locale.US,
+                                "%s • Peak GR: -%.1f dB",
+                                spectrumTelemetry.captureMode.label,
+                                spectrumTelemetry.masterGainReductionDb
+                            ),
+                            color = if (spectrumTelemetry.masterGainReductionDb > 0.5f) {
+                                HazyFxTokens.TertiaryAmberLimiter
+                            } else {
+                                HazyFxTokens.TextSecondaryMediumEmphasis
+                            },
+                            fontSize = 11.sp
+                        )
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "FFT",
+                            color = HazyFxTokens.SecondaryVioletPulse,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Switch(
+                            checked = state.visualizerEnabled,
+                            onCheckedChange = onToggleVisualizer
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
                 FrequencyResponseCanvas(
                     curvePointsDb = magnitudeCurveDb,
+                    spectrumTelemetry = spectrumTelemetry,
+                    preampDb = state.preampDb,
                     limiterEnabled = state.limiter.enabled,
                     limiterThresholdDb = state.limiter.thresholdDb,
+                    visualizerEnabled = state.visualizerEnabled,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(150.dp)
+                        .height(176.dp)
+                        .clip(RoundedCornerShape(12.dp))
                 )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(text = "20 Hz", color = HazyFxTokens.TextSecondaryMediumEmphasis, fontSize = 10.sp)
+                    Text(text = "100 Hz", color = HazyFxTokens.TextSecondaryMediumEmphasis, fontSize = 10.sp)
+                    Text(text = "1 kHz", color = HazyFxTokens.TextSecondaryMediumEmphasis, fontSize = 10.sp)
+                    Text(text = "10 kHz", color = HazyFxTokens.TextSecondaryMediumEmphasis, fontSize = 10.sp)
+                    Text(text = "20 kHz", color = HazyFxTokens.TextSecondaryMediumEmphasis, fontSize = 10.sp)
+                }
             }
         }
 
@@ -227,8 +290,10 @@ fun EqualizerScreen(
                     fontSize = 14.sp
                 )
                 state.bands.forEach { band ->
+                    val bandGrDb = spectrumTelemetry.bandGainReductionDb.getOrElse(band.index) { 0.0f }
                     EqBandRow(
                         band = band,
+                        gainReductionDb = bandGrDb,
                         onGainChange = { newGain -> onBandGainChanged(band.index, newGain) }
                     )
                 }
@@ -240,54 +305,29 @@ fun EqualizerScreen(
 @Composable
 private fun FrequencyResponseCanvas(
     curvePointsDb: List<Float>,
+    spectrumTelemetry: SpectrumTelemetryState,
+    preampDb: Float,
     limiterEnabled: Boolean,
     limiterThresholdDb: Float,
+    visualizerEnabled: Boolean,
     modifier: Modifier = Modifier
 ) {
     Canvas(modifier = modifier) {
-        val width = size.width
-        val height = size.height
-        val zeroDbY = height * 0.5f
-        val maxAbsDb = 18.0f
-
-        // 0 dB reference grid line
-        drawLine(
-            color = HazyFxTokens.TextSecondaryMediumEmphasis.copy(alpha = 0.35f),
-            start = Offset(0f, zeroDbY),
-            end = Offset(width, zeroDbY),
-            strokeWidth = 1.5f
+        drawSpectrumAndEqCanvas(
+            curvePointsDb = curvePointsDb,
+            spectrumTelemetry = spectrumTelemetry,
+            preampDb = preampDb,
+            limiterEnabled = limiterEnabled,
+            limiterThresholdDb = limiterThresholdDb,
+            visualizerEnabled = visualizerEnabled
         )
-
-        if (limiterEnabled) {
-            val limiterY = (zeroDbY - (limiterThresholdDb / maxAbsDb) * (height * 0.45f))
-                .coerceIn(0f, height)
-            drawLine(
-                color = HazyFxTokens.TertiaryAmberLimiter.copy(alpha = 0.75f),
-                start = Offset(0f, limiterY),
-                end = Offset(width, limiterY),
-                strokeWidth = 2.0f
-            )
-        }
-
-        if (curvePointsDb.size >= 2) {
-            val path = Path()
-            curvePointsDb.forEachIndexed { idx, db ->
-                val x = (idx.toFloat() / (curvePointsDb.size - 1).toFloat()) * width
-                val y = (zeroDbY - (db / maxAbsDb) * (height * 0.45f)).coerceIn(2f, height - 2f)
-                if (idx == 0) path.moveTo(x, y) else path.lineTo(x, y)
-            }
-            drawPath(
-                path = path,
-                color = HazyFxTokens.PrimaryCyanElectric,
-                style = Stroke(width = 4.0f)
-            )
-        }
     }
 }
 
 @Composable
 private fun EqBandRow(
     band: EqBand,
+    gainReductionDb: Float,
     onGainChange: (Float) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -306,12 +346,22 @@ private fun EqBandRow(
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium
             )
-            Text(
-                text = String.format(Locale.US, "%+.1f dB", band.gainDb),
-                color = MaterialTheme.colorScheme.primary,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
-            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (gainReductionDb > 0.05f) {
+                    Text(
+                        text = String.format(Locale.US, "GR -%.1f dB", gainReductionDb),
+                        color = HazyFxTokens.TertiaryAmberLimiter,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+                Text(
+                    text = String.format(Locale.US, "%+.1f dB", band.gainDb),
+                    color = MaterialTheme.colorScheme.primary,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
         Slider(
             value = band.gainDb,

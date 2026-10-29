@@ -1,4 +1,4 @@
-// [v1.0.0-r8] feat(dsp): scaffold Tier 2 Shizuku UID 2000 AudioPlaybackCapture engine with Tier 1 fallback
+// [v1.1.0-r9] feat(dsp): scaffold Tier 2 Shizuku UID 2000 AudioPlaybackCapture engine with Tier 1 fallback
 // SPDX-License-Identifier: GPL-3.0-only
 // Inspired by RootlessJamesDSP (https://github.com/timschneeb/RootlessJamesDSP)
 

@@ -1,0 +1,114 @@
+{
+  "context_intent_spec": {
+    "storage_location": "00_Intake_Specs/context_intent_spec.json",
+    "metadata": {
+      "project_id": "HazyFX",
+      "target_namespace": "dsp.hazy.fx",
+      "evolutionary_tier": "[v1.1.0-r9] Real-Time FFT Spectrum Analyzer, Gain-Reduction Metering & AGSL OLED Visualizer Shader",
+      "baseline_anchor": "[v1.0.0-r8]",
+      "project_leader": "Human Overseer",
+      "timestamp": "2026-10-28T23:38:00-07:00",
+      "intake_status": "LOCKED_SPEC"
+    },
+    "intent_summary": {
+      "primary_purpose": "Advance HazyFX (dsp.hazy.fx) from its Three-Key ratified [v1.0.0-r8] baseline (46 verified files) to [v1.1.0-r9] (Single-Revision Scope) by bumping version.properties via 04_Functions_Tools/semver_manager.py and implementing the Real-Time FFT Spectrum Analyzer, Per-Band/Master Gain-Reduction Metering, and AGSL Hardware-Accelerated OLED Visualizer Shader across dsp.hazy.fx.dsp and dsp.hazy.fx.ui.",
+      "target_environment": "Android 12 to Android 16 (minSdk 31, compileSdk 36, targetSdk 36, JDK 21, Kotlin 2.4.21, Gradle 9.8.2, AGP 9.5.0, NDK r30 LTS 30.0.16248370, CMake 4.4.0 C++23, Compose BOM 2026.09.00, Core-KTX 1.19.1, Lifecycle 2.11.0, Activity Compose 1.13.0, Coroutines 1.11.0)",
+      "deliverables": [
+        "HazyFX/00_Intake_Specs/context_intent_spec.json & ruleset_manifest.json ([v1.1.0-r9] Layer A Specs via 00-intake)",
+        "HazyFX/01_Architecture/pipeline_graph.json & consortium_proposal_matrix.md ([v1.1.0-r9] Layer B Plan via 01-director + benzaiten, 03-brainstormer + koto)",
+        "HazyFX/02_Prompts/agsl_visualizer_shader_uniforms.json & hazyfx_design_token_tree.json ([v1.1.0-r9] Layer C Tokens via 04-themer + suzu)",
+        "HazyFX/app/src/main/kotlin/dsp/hazy/fx/dsp/SpectrumTelemetryEngine.kt & HazyFX/app/src/main/kotlin/dsp/hazy/fx/ui/AgslSpectrumShader.kt ([v1.1.0-r9] Layer C Implementation via 05-coder + biwa + suzu + taiko)",
+        "UpdatedEqModels.kt, NativeBiquadBridge.kt, hazyfx_dsp_jni.cpp, Tier1DynamicsProcessingEngine.kt, HazyFxForegroundService.kt, EqualizerViewModel.kt, EqualizerScreen.kt, MainActivity.kt, and HazyFxDspUnitTest.kt synchronized to [v1.1.0-r9]",
+        "HazyFX/03_Governance_Protocols/gate_i_audit_verdict.json, gate_ii_static_validation_report.json, gate_ii_audit_verdict.json, static_validation_report.json, and gate_audit_verdict.json",
+        "HazyFX/05_Memory_Telemetry/memory_ratification_record.json & markdown ledgers ([v1.1.0-r9] Three-Key Ratification via 11-archivist + yatagarasu)",
+        "HazyFX-v1.1.0-r9.zip complete repository archive"
+      ]
+    },
+    "ruleset_matrix": {
+      "global_scale": [
+        "Pure functions over LLM tool/MCP calls for deterministic infrastructure operations (Section 3.2)",
+        "One agent, one tool and single-responsibility agent boundaries across Layers A-F (Sections 3.3 & 3.4)",
+        "Externalized runtime prompts and shader uniforms stored in 02_Prompts/ (Section 3.5)",
+        "Zero-conjecture policy: all claims and plans must cite immutable empirical evidence audited at Gates I-III",
+        "Zero arbitrary sleep timers (Thread.sleep, delay, sleep banned in production source)",
+        "Zero-AIDL mandate (aidl = false across all modules)",
+        "All text documentation deliverables must use .md format (excluding .kt, .kts, .cpp, .json, .xml, .toml, .properties, .eel)"
+      ],
+      "project_scale": [
+        "Project ID: HazyFX | Root Package Namespace: dsp.hazy.fx",
+        "License: GPL-3.0-only (grounded in Equalizer314, RootlessJamesDSP, ViPER4Android FX Redesign, and AutoEQ)",
+        "First-Attempt Toolchain Lock: compileSdk = 36, targetSdk = 36, minSdk = 31, JDK = 21, Gradle = 9.8.2, AGP = 9.5.0, Kotlin = 2.4.21 (compilerOptions DSL), NDK = r30 LTS (30.0.16248370), CMake = 4.4.0 (C++23, 16KB page alignment), Compose BOM = 2026.09.00, aidl = false",
+        "Dynamic Semantic Versioning: version.properties bumped to [v1.1.0-r9] (versionCode = 9) via 04_Functions_Tools/semver_manager.py",
+        "Commit Formatting Protocol: [v1.1.0-r9] feat(ui): add real-time FFT spectrum analyzer, gain-reduction metering, and AGSL OLED visualizer shader"
+      ],
+      "task_scale": [
+        "Single-Revision Execution Scope: Execute strictly [v1.1.0-r9] (Real-Time FFT Spectrum & Gain-Reduction Visualizer + AGSL Shader)",
+        "Session-bound android.media.audiofx.Visualizer(sessionId) capture (1024 samples, event-driven OnDataCaptureListener, zero polling/sleep timers) with 64-bin logarithmic octave decimation (20 Hz - 20 kHz) and exponential attack/release ballistics (alphaAttack = 0.65, alphaRelease = 0.18)",
+        "Per-band and master compressor/limiter gain-reduction telemetry estimation (dB) integrated with DynamicsProcessing PreEQ/MBC/PostEQ/Limiter stages",
+        "Android 13+ (API 33+) android.graphics.RuntimeShader AGSL hardware-accelerated OLED glow & FFT spectrum fill with deterministic Canvas fallback on Android 12 (API 31-32) and clean permission-required state if RECORD_AUDIO is not granted",
+        "Minimum 4.5:1 WCAG 2.2 AA text contrast and 3.0:1 UI control contrast against #000000 OLED black"
+      ]
+    },
+    "assigned_agent_team": {
+      "layer_A_intake": [
+        "00-intake"
+      ],
+      "layer_B_planning_ideation": [
+        "01-director (benzaiten)",
+        "03-brainstormer (koto)"
+      ],
+      "layer_C_synthesis_build_repair": [
+        "04-themer (suzu)",
+        "05-coder (biwa, suzu, taiko)",
+        "06-runner (shoden)",
+        "07-patcher (shoden, biwa, taiko)",
+        "12-healer",
+        "13-restorer"
+      ],
+      "layer_D_retrieval_validation": [
+        "02-investigator",
+        "08-validator (shishi)"
+      ],
+      "layer_E_memory": [
+        "11-archivist (yatagarasu)"
+      ],
+      "layer_F_consensus_audit": [
+        "09-auditor (yamabiko)",
+        "10-arbiter (yamabiko)"
+      ]
+    },
+    "mandatory_gates": {
+      "gate_I_post_intake": {
+        "stage": "Layer A (00-intake) -> Gate I -> Layer B (01-director, 03-brainstormer)",
+        "referees": [
+          "09-auditor",
+          "10-arbiter",
+          "yamabiko"
+        ],
+        "criteria": "Verify [v1.0.0-r8] baseline recall from 11-archivist (yatagarasu) and lock [v1.1.0-r9] single-revision scope"
+      },
+      "gate_II_post_planning": {
+        "stage": "Layer B (01-director, 03-brainstormer) -> Gate II -> Layer C (04-themer, 05-coder)",
+        "referees": [
+          "08-validator",
+          "09-auditor",
+          "10-arbiter",
+          "shishi",
+          "yamabiko"
+        ],
+        "criteria": "Consolidate 03-brainstormer + koto visualizer/AGSL proposals, validate 01-director + benzaiten DAG and toolchain locks"
+      },
+      "gate_III_post_build": {
+        "stage": "Layer C (05-coder, 06-runner) -> Gate III -> Layer E (11-archivist)",
+        "referees": [
+          "08-validator",
+          "09-auditor",
+          "10-arbiter",
+          "shishi",
+          "yamabiko"
+        ],
+        "criteria": "Verify 06-runner + shoden verification telemetry (exit 0 across all 48+ repository files), C++23 JNI syntax, and Three-Key Ratification"
+      }
+    }
+  }
+}
