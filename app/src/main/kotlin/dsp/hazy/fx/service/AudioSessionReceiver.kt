@@ -1,4 +1,4 @@
-// [v1.0.0-r5] feat(service): implement BroadcastReceiver for Android media audio session open/close intents
+// [v1.0.0-r6] feat(service): implement BroadcastReceiver for Android media audio session open/close intents
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx.service

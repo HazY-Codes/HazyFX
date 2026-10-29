@@ -1,4 +1,4 @@
-// [v1.0.0-r5] feat(cpp): implement RBJ Audio-EQ-Cookbook biquad magnitude & PCM engine for HazyFX
+// [v1.0.0-r6] feat(cpp): implement RBJ Audio-EQ-Cookbook biquad magnitude & PCM engine for HazyFX
 // SPDX-License-Identifier: GPL-3.0-only
 
 #include <jni.h>

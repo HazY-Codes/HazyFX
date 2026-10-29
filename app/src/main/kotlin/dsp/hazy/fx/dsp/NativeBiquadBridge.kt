@@ -1,4 +1,4 @@
-// [v1.0.0-r5] feat(dsp): implement JNI bridge to libhazyfx_dsp.so with pure-Kotlin RBJ biquad fallback
+// [v1.0.0-r6] feat(dsp): implement JNI bridge to libhazyfx_dsp.so with pure-Kotlin RBJ biquad fallback
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx.dsp
