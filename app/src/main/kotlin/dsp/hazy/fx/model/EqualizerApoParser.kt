@@ -1,4 +1,4 @@
-// [v1.0.0-r7] fix(model): add normalizeToIso10Bands for arbitrary AutoEQ/Squiglink filter counts
+// [v1.0.0-r8] fix(model): add normalizeToIso10Bands for arbitrary AutoEQ/Squiglink filter counts
 // SPDX-License-Identifier: GPL-3.0-only
 // Inspired by Equalizer314 (https://github.com/bearinmindcat/Equalizer314) & AutoEQ
 

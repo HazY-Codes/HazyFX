@@ -1,4 +1,4 @@
-// [v1.0.0-r7] fix(dsp): harden C++23 JNI array bounds & null safety and expose nativeGetEngineVersion
+// [v1.0.0-r8] fix(dsp): harden C++23 JNI array bounds & null safety and expose nativeGetEngineVersion
 // SPDX-License-Identifier: GPL-3.0-only
 
 #include <jni.h>
@@ -8,7 +8,7 @@
 #include <string>
 
 #ifndef HAZYFX_VERSION_STRING
-#define HAZYFX_VERSION_STRING "v1.0.0-r7"
+#define HAZYFX_VERSION_STRING "v1.0.0-r8"
 #endif
 
 namespace {

@@ -1,4 +1,4 @@
-// [v1.0.0-r7] feat(model): define progressive DSP tiers, 10-band ISO parametric EQ models, and presets
+// [v1.0.0-r8] feat(model): define progressive DSP tiers, 10-band ISO parametric EQ models, and presets
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx.model
@@ -69,7 +69,7 @@ data class EqualizerState(
     val lastActivePackage: String = "System Media Output",
     val blockSizeSamples: Int = 1024,
     val sampleRateHz: Float = 48000.0f,
-    val semanticVersion: String = "v1.0.0-r6"
+    val semanticVersion: String = "v1.0.0-r8"
 ) {
     companion object {
         val ISO_10_BAND_FREQUENCIES_HZ: List<Float> = listOf(

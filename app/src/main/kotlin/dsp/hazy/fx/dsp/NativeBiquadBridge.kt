@@ -1,4 +1,4 @@
-// [v1.0.0-r7] fix(dsp): add JNI nativeGetEngineVersion introspection with pure-Kotlin fallback
+// [v1.0.0-r8] fix(dsp): add JNI nativeGetEngineVersion introspection with pure-Kotlin fallback
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx.dsp
@@ -35,7 +35,7 @@ object NativeBiquadBridge {
         numPoints: Int
     ): FloatArray
 
-    fun getEngineVersion(fallbackVersion: String = "v1.0.0-r7"): String {
+    fun getEngineVersion(fallbackVersion: String = "v1.0.0-r8"): String {
         if (nativeLoaded) {
             return try {
                 nativeGetEngineVersion()

@@ -1,4 +1,4 @@
-// [v1.0.0-r7] build(app): add debug/release keystore signingConfigs, buildTypes, and lint CI resilience
+// [v1.0.0-r8] build(app): add debug/release keystore signingConfigs, buildTypes, and lint CI resilience
 // SPDX-License-Identifier: GPL-3.0-only
 
 import java.util.Properties

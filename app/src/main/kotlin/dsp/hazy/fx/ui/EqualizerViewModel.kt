@@ -1,4 +1,4 @@
-// [v1.0.0-r7] feat(ui): implement EqualizerViewModel managing EQ bands, presets, APO import/export, and DSP tiers
+// [v1.0.0-r8] feat(ui): implement EqualizerViewModel managing EQ bands, presets, APO import/export, and DSP tiers
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx.ui

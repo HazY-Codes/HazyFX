@@ -1,4 +1,4 @@
-// [v1.0.0-r7] feat(dsp): define unified multi-tier DSP engine contract for Rootless, Shizuku, and Root modes
+// [v1.0.0-r8] feat(dsp): define unified multi-tier DSP engine contract for Rootless, Shizuku, and Root modes
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx.dsp

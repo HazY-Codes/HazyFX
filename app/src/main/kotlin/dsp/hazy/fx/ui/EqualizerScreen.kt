@@ -1,4 +1,4 @@
-// [v1.0.0-r7] feat(ui): implement Material 3 Expressive EqualizerScreen with DAW response curve and 10-band sliders
+// [v1.0.0-r8] feat(ui): implement Material 3 Expressive EqualizerScreen with DAW response curve and 10-band sliders
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx.ui

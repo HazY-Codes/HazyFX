@@ -1,4 +1,4 @@
-# [v1.0.0-r7] build(root): configure HazyFX settings, version catalog, and root Gradle build
+# [v1.0.0-r8] build(root): configure HazyFX settings, version catalog, and root Gradle build
 
 pluginManagement {
     repositories {
