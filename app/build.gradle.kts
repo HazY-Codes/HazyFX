@@ -1,7 +1,8 @@
-// [v1.0.0-r3] build(app): wire dynamic semantic versioning from version.properties & Git rev-list into Gradle and CMake
+// [v1.0.0-r4] build(app): migrate to Kotlin 2.4.21 compilerOptions DSL and enforce pure-Kotlin sourceSets
 // SPDX-License-Identifier: GPL-3.0-only
 
 import java.util.Properties
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.android.application)
@@ -31,7 +32,7 @@ fun resolveGitRevisionCount(): Int = try {
 val semverMajor: Int = versionProps.getProperty("majorVersion", "1").toIntOrNull() ?: 1
 val semverMinor: Int = versionProps.getProperty("minorVersion", "0").toIntOrNull() ?: 0
 val semverPatch: Int = versionProps.getProperty("patchVersion", "0").toIntOrNull() ?: 0
-val propBaseRevision: Int = versionProps.getProperty("baseRevision", "3").toIntOrNull() ?: 3
+val propBaseRevision: Int = versionProps.getProperty("baseRevision", "4").toIntOrNull() ?: 4
 val gitRevisionCount: Int = resolveGitRevisionCount()
 val effectiveBaseRevision: Int = maxOf(propBaseRevision, gitRevisionCount)
 
@@ -106,8 +107,21 @@ android {
         targetCompatibility = JavaVersion.VERSION_21
     }
 
-    kotlinOptions {
-        jvmTarget = "21"
+    kotlin {
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_21)
+        }
+    }
+
+    sourceSets {
+        getByName("main") {
+            java.directories.clear()
+            java.directories.add("src/main/kotlin")
+        }
+        getByName("test") {
+            java.directories.clear()
+            java.directories.add("src/test/kotlin")
+        }
     }
 
     dependenciesInfo {

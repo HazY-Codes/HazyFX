@@ -1,4 +1,4 @@
-// [v1.0.0-r3] feat(model): define progressive DSP tiers, 10-band ISO parametric EQ models, and presets
+// [v1.0.0-r4] feat(model): define progressive DSP tiers, 10-band ISO parametric EQ models, and presets
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx.model

@@ -1,4 +1,4 @@
-// [v1.0.0-r3] feat(app): implement MainActivity binding HazyFxForegroundService and EqualizerScreen
+// [v1.0.0-r4] feat(app): implement MainActivity binding HazyFxForegroundService and EqualizerScreen
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx
