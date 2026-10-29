@@ -1,4 +1,4 @@
-// [v1.0.0-r1] build(root): configure top-level Gradle plugins for HazyFX (dsp.hazy.fx)
+// [v1.0.0-r3] build(root): configure top-level Gradle plugins for HazyFX (dsp.hazy.fx)
 // SPDX-License-Identifier: GPL-3.0-only
 
 plugins {

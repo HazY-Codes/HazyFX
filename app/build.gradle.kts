@@ -1,5 +1,7 @@
-// [v1.0.0-r2] build(app): heal toolchain to SDK 36, NDK r30 (30.0.16248370), CMake 4.4.0, AGP 9.5.0, Kotlin 2.4.21
+// [v1.0.0-r3] build(app): wire dynamic semantic versioning from version.properties & Git rev-list into Gradle and CMake
 // SPDX-License-Identifier: GPL-3.0-only
+
+import java.util.Properties
 
 plugins {
     alias(libs.plugins.android.application)
@@ -7,8 +9,49 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-val currentVersion = "1.0.0"
-val baseRevision = 2
+val versionPropsFile = rootProject.file("version.properties")
+val versionProps = Properties().apply {
+    if (versionPropsFile.exists()) {
+        versionPropsFile.inputStream().use { load(it) }
+    }
+}
+
+fun resolveGitRevisionCount(): Int = try {
+    val process = ProcessBuilder("git", "rev-list", "--count", "HEAD")
+        .directory(rootProject.projectDir)
+        .redirectErrorStream(true)
+        .start()
+    val output = process.inputStream.bufferedReader().readText().trim()
+    process.waitFor()
+    output.toIntOrNull() ?: 0
+} catch (_: Throwable) {
+    0
+}
+
+val semverMajor: Int = versionProps.getProperty("majorVersion", "1").toIntOrNull() ?: 1
+val semverMinor: Int = versionProps.getProperty("minorVersion", "0").toIntOrNull() ?: 0
+val semverPatch: Int = versionProps.getProperty("patchVersion", "0").toIntOrNull() ?: 0
+val propBaseRevision: Int = versionProps.getProperty("baseRevision", "3").toIntOrNull() ?: 3
+val gitRevisionCount: Int = resolveGitRevisionCount()
+val effectiveBaseRevision: Int = maxOf(propBaseRevision, gitRevisionCount)
+
+val appVersionCode: Int = when {
+    project.hasProperty("versionCode") -> project.property("versionCode").toString().toIntOrNull() ?: effectiveBaseRevision
+    System.getenv("REVISION") != null -> System.getenv("REVISION").toIntOrNull() ?: effectiveBaseRevision
+    else -> effectiveBaseRevision
+}
+
+val actualSemVer: String = when {
+    project.hasProperty("actualVersion") -> project.property("actualVersion").toString().removePrefix("v")
+    System.getenv("ACTUAL_VERSION") != null -> System.getenv("ACTUAL_VERSION").removePrefix("v")
+    else -> "$semverMajor.$semverMinor.$semverPatch"
+}
+
+val appVersionName: String = when {
+    project.hasProperty("versionName") -> project.property("versionName").toString()
+    System.getenv("VERSION_NAME") != null -> System.getenv("VERSION_NAME")
+    else -> "v$actualSemVer-r$appVersionCode"
+}
 
 android {
     namespace = "dsp.hazy.fx"
@@ -19,13 +62,24 @@ android {
         applicationId = "dsp.hazy.fx"
         minSdk = 31
         targetSdk = 36
-        versionCode = baseRevision
-        versionName = "v$currentVersion-r$baseRevision"
+        versionCode = appVersionCode
+        versionName = appVersionName
+
+        buildConfigField("String", "SEMVER_FULL", "\"$appVersionName\"")
+        buildConfigField("int", "SEMVER_MAJOR", "$semverMajor")
+        buildConfigField("int", "SEMVER_MINOR", "$semverMinor")
+        buildConfigField("int", "SEMVER_PATCH", "$semverPatch")
+        buildConfigField("int", "BUILD_REVISION", "$appVersionCode")
 
         externalNativeBuild {
             cmake {
                 cppFlags("-std=c++23 -O3 -ffast-math -Wall -Wextra")
-                arguments("-DANDROID_STL=c++_shared", "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON")
+                arguments(
+                    "-DANDROID_STL=c++_shared",
+                    "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
+                    "-DHAZYFX_VERSION_STRING=$appVersionName",
+                    "-DHAZYFX_REVISION=$appVersionCode"
+                )
             }
         }
 

@@ -1,4 +1,4 @@
-// [v1.0.0-r1] feat(dsp): scaffold Tier 3 Root UID 0 AudioFlinger SoundFX engine with Tier 1 fallback
+// [v1.0.0-r3] feat(dsp): scaffold Tier 3 Root UID 0 AudioFlinger SoundFX engine with Tier 1 fallback
 // SPDX-License-Identifier: GPL-3.0-only
 // Inspired by ViPER4Android FX Redesign / ViperFX-RE (https://github.com/WSTxda/ViperFX-RE-Releases)
 

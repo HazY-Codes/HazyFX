@@ -1,4 +1,4 @@
-# [v1.0.0-r2] build(deps): heal version catalog to latest October 2026 releases (AGP 9.5.0, Kotlin 2.4.21, Compose BOM 2026.09.00)
+# [v1.0.0-r3] build(deps): heal version catalog to latest October 2026 releases (AGP 9.5.0, Kotlin 2.4.21, Compose BOM 2026.09.00)
 
 [versions]
 agp = "9.5.0"

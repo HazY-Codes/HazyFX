@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- [v1.0.0-r1] feat(manifest): declare HazyFX permissions, MainActivity, ForegroundService, and AudioSessionReceiver -->
+<!-- [v1.0.0-r3] feat(manifest): declare HazyFX permissions, MainActivity, ForegroundService, and AudioSessionReceiver -->
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 

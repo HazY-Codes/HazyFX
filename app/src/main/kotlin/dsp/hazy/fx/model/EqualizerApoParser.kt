@@ -1,4 +1,4 @@
-// [v1.0.0-r1] feat(model): implement EqualizerAPO / AutoEQ / Squiglink preset parser and exporter
+// [v1.0.0-r3] feat(model): implement EqualizerAPO / AutoEQ / Squiglink preset parser and exporter
 // SPDX-License-Identifier: GPL-3.0-only
 // Inspired by Equalizer314 (https://github.com/bearinmindcat/Equalizer314) & AutoEQ
 
