@@ -1,4 +1,4 @@
-// [v1.0.0-r6] feat(dsp): implement JNI bridge to libhazyfx_dsp.so with pure-Kotlin RBJ biquad fallback
+// [v1.0.0-r7] fix(dsp): add JNI nativeGetEngineVersion introspection with pure-Kotlin fallback
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx.dsp
@@ -24,6 +24,8 @@ object NativeBiquadBridge {
         }
     }
 
+    private external fun nativeGetEngineVersion(): String
+
     private external fun nativeComputeMagnitudeCurve(
         centerFreqsHz: FloatArray,
         gainsDb: FloatArray,
@@ -32,6 +34,17 @@ object NativeBiquadBridge {
         sampleRate: Float,
         numPoints: Int
     ): FloatArray
+
+    fun getEngineVersion(fallbackVersion: String = "v1.0.0-r7"): String {
+        if (nativeLoaded) {
+            return try {
+                nativeGetEngineVersion()
+            } catch (_: Throwable) {
+                fallbackVersion
+            }
+        }
+        return fallbackVersion
+    }
 
     fun computeFrequencyResponseCurveDb(
         bands: List<EqBand>,
@@ -60,7 +73,8 @@ object NativeBiquadBridge {
         sampleRate: Float = 48000.0f,
         numPoints: Int = 128
     ): List<Float> {
-        val safePoints = max(16, numPoints)
+        val safePoints = numPoints.coerceIn(16, 2048)
+        val safeSampleRate = max(8000.0f, sampleRate).toDouble()
         val minLog = log10(20.0)
         val maxLog = log10(20000.0)
 
@@ -75,7 +89,7 @@ object NativeBiquadBridge {
                         gainDb = band.gainDb.toDouble(),
                         qFactor = band.qFactor.toDouble(),
                         evalFreqHz = evalHz,
-                        sampleRate = sampleRate.toDouble()
+                        sampleRate = safeSampleRate
                     )
                 }
             }
@@ -90,11 +104,12 @@ object NativeBiquadBridge {
         evalFreqHz: Double,
         sampleRate: Double
     ): Double {
-        val a = 10.0.pow(gainDb / 40.0)
-        val w0 = 2.0 * Math.PI * freqHz / sampleRate
+        val clampedFreq = freqHz.coerceIn(10.0, sampleRate * 0.495)
+        val a = 10.0.pow(gainDb.coerceIn(-24.0, 24.0) / 40.0)
+        val w0 = 2.0 * Math.PI * clampedFreq / sampleRate
         val cosW0 = cos(w0)
         val sinW0 = sin(w0)
-        val alpha = sinW0 / (2.0 * max(0.1, qFactor))
+        val alpha = sinW0 / (2.0 * qFactor.coerceIn(0.1, 24.0))
 
         val a0 = 1.0 + alpha / a
         val b0 = (1.0 + alpha * a) / a0

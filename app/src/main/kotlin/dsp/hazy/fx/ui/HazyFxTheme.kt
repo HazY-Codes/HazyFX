@@ -1,4 +1,4 @@
-// [v1.0.0-r6] feat(ui): implement WCAG 2.2 AA OLED Material 3 Expressive theme for HazyFX
+// [v1.0.0-r7] feat(ui): implement WCAG 2.2 AA OLED Material 3 Expressive theme for HazyFX
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx.ui
