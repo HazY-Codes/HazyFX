@@ -1,4 +1,4 @@
-// [v1.0.0-r4] feat(dsp): implement Tier 1 Standard Rootless AOSP DynamicsProcessing engine
+// [v1.0.0-r5] feat(dsp): implement Tier 1 Standard Rootless AOSP DynamicsProcessing engine
 // SPDX-License-Identifier: GPL-3.0-only
 // Inspired by Equalizer314 (https://github.com/bearinmindcat/Equalizer314)
 // and RootlessJamesDSP Direct Mode (https://github.com/timschneeb/RootlessJamesDSP)

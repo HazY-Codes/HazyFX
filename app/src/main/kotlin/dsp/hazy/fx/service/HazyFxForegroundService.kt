@@ -1,4 +1,4 @@
-// [v1.0.0-r4] feat(service): implement foreground audio DSP service managing Tier 1/2/3 engines
+// [v1.0.0-r5] feat(service): implement foreground audio DSP service managing Tier 1/2/3 engines
 // SPDX-License-Identifier: GPL-3.0-only
 
 package dsp.hazy.fx.service
