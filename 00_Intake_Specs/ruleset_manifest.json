@@ -1,0 +1,85 @@
+{
+  "ruleset_manifest": {
+    "schema_version": "1.0.0",
+    "storage_location": "00_Intake_Specs/ruleset_manifest.json",
+    "owner_agent": "00-intake",
+    "paper_anchor": "arXiv:2512.08769v1",
+    "intake_status": "LOCKED_SPEC",
+    "global_rules": {
+      "tool_calls_over_mcp": true,
+      "pure_functions_over_llm_tools": true,
+      "one_agent_one_tool": true,
+      "single_responsibility_agents": true,
+      "externalized_prompts_dir": "02_Prompts/",
+      "consortium_reasoning_consolidator": "10-arbiter",
+      "workflow_engine_mcp_decoupled": true,
+      "containerized_verification": true,
+      "kiss_modularity": true,
+      "permitted_spdx_licenses": [
+        "GPL-3.0-only",
+        "GPL-3.0-or-later",
+        "Apache-2.0",
+        "MIT",
+        "BSD-2-Clause",
+        "BSD-3-Clause"
+      ],
+      "forbidden_license_tokens": [
+        "-nc-",
+        "cc-by-nc-4.0",
+        "research-only"
+      ],
+      "forbidden_sleep_primitives": [
+        "Thread.sleep",
+        "delay",
+        "sleep"
+      ]
+    },
+    "project_rules_hazyfx": {
+      "project_id": "HazyFX",
+      "root_namespace": "dsp.hazy.fx",
+      "version_floor": "v1.0.0-r1",
+      "version_code_floor": 1,
+      "license": "GPL-3.0-only",
+      "toolchain": {
+        "compileSdk": 36,
+        "targetSdk": 36,
+        "minSdk": 31,
+        "jdk": 21,
+        "kotlin": "2.1.20",
+        "gradle": "9.4.1",
+        "agp": "9.1.0",
+        "ndk": "29.0.14206865",
+        "cmake": "3.31.1",
+        "aidl": false
+      },
+      "modules": {
+        ":app": "dsp.hazy.fx",
+        ":core:model": "dsp.hazy.fx.core.model",
+        ":core:dsp-engine": "dsp.hazy.fx.core.dsp",
+        ":ui:equalizer": "dsp.hazy.fx.ui.equalizer"
+      },
+      "banned_residue": [
+        "Specular",
+        ":specular-ui",
+        "hs.dairaiju.ui",
+        "hs.shizuku.x",
+        "hs.kitsune.x",
+        "KitsuneX",
+        "ShizukuX",
+        "NovaPark",
+        "ShiftStride",
+        "hazydesigns",
+        "kutoken",
+        "TanukiDocs",
+        "Tanuki.DL",
+        "Tanuki.UL"
+      ]
+    },
+    "task_rules": {
+      "milestone_1_focus": "Tier 1 Standard Rootless AOSP DynamicsProcessing API (PreEQ + PostEQ + MBC static stage + Brickwall Limiter) with EqualizerAPO preset parser and Material 3 Expressive OLED UI",
+      "wcag_contrast_floor": "4.5:1 against #000000 OLED black",
+      "zero_aidl": true,
+      "zero_sleep": true
+    }
+  }
+}

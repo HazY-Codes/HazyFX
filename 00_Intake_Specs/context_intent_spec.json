@@ -1,0 +1,103 @@
+{
+  "context_intent_spec": {
+    "storage_location": "00_Intake_Specs/context_intent_spec.json",
+    "metadata": {
+      "project_id": "HazyFX",
+      "target_namespace": "dsp.hazy.fx",
+      "evolutionary_tier": "v1.0.0-r1 Standalone Dual-Mode Android Equalizer & DSP Suite (Root + Rootless)",
+      "project_leader": "Human Overseer",
+      "timestamp": "2026-10-28T10:07:17-07:00",
+      "intake_status": "LOCKED_SPEC"
+    },
+    "intent_summary": {
+      "primary_purpose": "Standalone system-wide Android audio equalizer and DSP suite (HazyFX, dsp.hazy.fx) licensed under GPL-3.0, supporting progressive multi-tier audio processing (Tier 1: Standard Rootless AOSP DynamicsProcessing API; Tier 2: Shizuku UID 2000 AudioPlaybackCapture + C++ DSP; Tier 3: Root UID 0 AudioFlinger/SoundFX library), starting with the simplest feature set in Milestone 1 (Tier 1 DynamicsProcessing Parametric/Graphic EQ, Preamp, Brickwall Limiter, AudioSession receiver, and Material 3 Expressive Compose UI).",
+      "target_environment": "Android 12 to Android 16 (minSdk 31, compileSdk 36, targetSdk 36, JDK 21, Kotlin 2.1.20, Gradle 9.4.1+, AGP 9.1.0+, NDK r29 29.0.14206865, CMake 3.31.1)",
+      "deliverables": [
+        "00_Intake_Specs/context_intent_spec.json & ruleset_manifest.json (Locked Layer A Specs)",
+        "01_Architecture/pipeline_graph.json & architectural consortium consolidation (Layer B Plan)",
+        "02_Design_Tokens/hazyfx_tokens.json & agsl_visualizer_shader.json (Layer C 04-themer)",
+        "HazyFX Standalone Android Project (dsp.hazy.fx) with Tier 1 AOSP DynamicsProcessing 10-band Parametric/Graphic EQ + Preamp + Brickwall Limiter, AudioSession BroadcastReceiver & Foreground Service, Tier 2/3 Engine Interfaces (Shizuku AudioPlaybackCapture & Root SoundFX), and Jetpack Compose Material 3 Expressive UI (Layer C 05-coder)",
+        "03_Governance_Protocols/gate_audit_verdict.json & static_validation_report.json (Gates I-III)",
+        "05_Memory_Telemetry/memory_ratification_record.json (Layer E Three-Key Ratification)"
+      ]
+    },
+    "ruleset_matrix": {
+      "global_scale": [
+        "Pure functions over LLM tool/MCP calls for deterministic infrastructure operations (Section 3.2)",
+        "One agent, one tool and single-responsibility agent boundaries across Layers A-F (Sections 3.3 & 3.4)",
+        "Externalized runtime prompts stored in 02_Prompts/ (Section 3.5)",
+        "Zero-conjecture policy: all claims and plans must cite immutable empirical evidence audited at Gates I-III",
+        "Zero arbitrary sleep timers (Thread.sleep, delay, sleep banned in production source)",
+        "Zero-AIDL mandate (aidl = false across all modules)"
+      ],
+      "project_scale": [
+        "Project ID: HazyFX | Root Package Namespace: dsp.hazy.fx",
+        "License: GPL-3.0-only (explicitly authorized by Human Overseer to leverage DSP algorithms and code patterns from Equalizer314, RootlessJamesDSP, and ViPER4Android)",
+        "Toolchain Lock: compileSdk = 36, targetSdk = 36, minSdk = 31, JDK = 21, Kotlin = 2.1.20, NDK = 29.0.14206865, CMake = 3.31.1, aidl = false",
+        "Progressive Execution Architecture: Tier 1 (Standard Rootless AOSP DynamicsProcessing API 28+) implemented first; Tier 2 (Shizuku UID 2000 AudioPlaybackCapture) and Tier 3 (Root UID 0 SoundFX/AudioFlinger) modularly scaffolded for subsequent milestones",
+        "Commit Formatting Protocol: [v1.0.0-r<REVISION>] <type>(<scope>): <subject>"
+      ],
+      "task_scale": [
+        "Milestone 1 Core Feature: 10-band Parametric/Graphic EQ (ISO octave centers 31.5Hz - 16kHz) + Input Preamp + Brickwall Limiter using android.media.audiofx.DynamicsProcessing attached to active media audio sessions",
+        "Minimum 4.5:1 WCAG 2.2 AA contrast ratio against #000000 OLED black in Material 3 Expressive UI tokens"
+      ]
+    },
+    "assigned_agent_team": {
+      "layer_A_intake": [
+        "00-intake"
+      ],
+      "layer_B_planning_ideation": [
+        "01-director",
+        "03-brainstormer"
+      ],
+      "layer_C_synthesis_build_repair": [
+        "04-themer",
+        "05-coder",
+        "06-runner",
+        "07-patcher"
+      ],
+      "layer_D_retrieval_validation": [
+        "02-investigator",
+        "08-validator"
+      ],
+      "layer_E_memory": [
+        "11-archivist"
+      ],
+      "layer_F_consensus_audit": [
+        "09-auditor",
+        "10-arbiter"
+      ]
+    },
+    "mandatory_gates": {
+      "gate_I_post_intake": {
+        "stage": "Layer A (00-intake) -> Gate I -> Layer B (01-director, 03-brainstormer)",
+        "referees": [
+          "09-auditor",
+          "10-arbiter"
+        ],
+        "criteria": "Verify 00-intake queried 11-archivist/02-investigator and locked context_intent_spec.json with zero unverified assumptions"
+      },
+      "gate_II_post_planning": {
+        "stage": "Layer B (01-director, 03-brainstormer) -> Gate II -> Layer C (04-themer, 05-coder)",
+        "referees": [
+          "08-validator",
+          "09-auditor",
+          "10-arbiter"
+        ],
+        "criteria": "Consolidate 03-brainstormer drafts, validate 01-director routing/tool schemas, and verify Global/Project/Task ruleset compliance"
+      },
+      "gate_III_post_build": {
+        "stage": "Layer C (05-coder, 06-runner, 07-patcher) -> Gate III -> Layer E (11-archivist)",
+        "referees": [
+          "08-validator",
+          "09-auditor",
+          "10-arbiter"
+        ],
+        "criteria": "Verify 06-runner build/test telemetry, 08-validator boundary checks, and co-sign Three-Key Memory Ratification into 05_Memory_Telemetry/"
+      }
+    },
+    "risk_mitigation_protocols": {
+      "stop_work_authority": "Universal HALT_EXECUTION enabled for all agents across Layers A-F"
+    }
+  }
+}

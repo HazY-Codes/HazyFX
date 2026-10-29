@@ -1,0 +1,125 @@
+{
+  "pipeline_graph": {
+    "schema_version": "1.0.0",
+    "storage_location": "01_Architecture/pipeline_graph.json",
+    "owner_agent": "01-director",
+    "paper_anchor": "arXiv:2512.08769v1",
+    "project_id": "HazyFX",
+    "target_namespace": "dsp.hazy.fx",
+    "revision_anchor": "[v1.0.0-r1]",
+    "max_repair_retries": 3,
+    "rewoo_execution_dag": [
+      {
+        "step_id": "STEP_00_INTAKE",
+        "layer": "Layer A",
+        "agent": "00-intake",
+        "bound_tool": "write_to_file",
+        "status": "COMPLETED",
+        "outputs": [
+          "00_Intake_Specs/context_intent_spec.json",
+          "00_Intake_Specs/ruleset_manifest.json"
+        ]
+      },
+      {
+        "step_id": "STEP_02_INVESTIGATOR",
+        "layer": "Layer D",
+        "agent": "02-investigator",
+        "bound_tool": "notebooklm",
+        "status": "COMPLETED",
+        "outputs": [
+          "05_Memory_Telemetry/evidence_citation_packet.json"
+        ]
+      },
+      {
+        "step_id": "GATE_I_AUDIT",
+        "layer": "Layer F",
+        "agent": "09-auditor + 10-arbiter",
+        "bound_tool": "write_to_file",
+        "status": "COMPLETED",
+        "outputs": [
+          "03_Governance_Protocols/gate_i_audit_verdict.json"
+        ]
+      },
+      {
+        "step_id": "STEP_01_03_PLANNING",
+        "layer": "Layer B",
+        "agent": "01-director + 03-brainstormer",
+        "bound_tool": "write_to_file",
+        "status": "COMPLETED",
+        "outputs": [
+          "01_Architecture/pipeline_graph.json",
+          "01_Architecture/consortium_proposal_matrix.md"
+        ]
+      },
+      {
+        "step_id": "GATE_II_VALIDATION",
+        "layer": "Layer D & Layer F",
+        "agent": "08-validator + 09-auditor + 10-arbiter",
+        "bound_tool": "view_file / write_to_file",
+        "status": "COMPLETED",
+        "outputs": [
+          "03_Governance_Protocols/gate_ii_static_validation_report.json",
+          "03_Governance_Protocols/gate_ii_audit_verdict.json"
+        ]
+      },
+      {
+        "step_id": "STEP_04_THEMER",
+        "layer": "Layer C",
+        "agent": "04-themer",
+        "bound_tool": "write_to_file",
+        "status": "PENDING",
+        "outputs": [
+          "02_Prompts/hazyfx_design_token_tree.json",
+          "02_Prompts/agsl_visualizer_shader_uniforms.json"
+        ]
+      },
+      {
+        "step_id": "STEP_05_CODER",
+        "layer": "Layer C",
+        "agent": "05-coder",
+        "bound_tool": "write_to_file",
+        "status": "PENDING",
+        "commit_plan": [
+          "[v1.0.0-r1] build(root): configure Gradle 9.4.1, AGP 9.1.0, Kotlin 2.1.20, SDK 36, NDK r29, CMake 3.31.1 with aidl=false and GPL-3.0 license",
+          "[v1.0.0-r1] feat(model): add DspProcessingTier, EqBand, EqPreset, EqualizerState, and EqualizerApoParser",
+          "[v1.0.0-r1] feat(dsp): implement Tier 1 RootlessDynamicsProcessingEngine (PreEQ/PostEQ/Limiter) and scaffold Tier 2 ShizukuPlaybackCaptureEngine & Tier 3 RootSoundFxEngine contracts",
+          "[v1.0.0-r1] feat(service): implement AudioSessionReceiver and HazyFxForegroundService for automatic media session hook",
+          "[v1.0.0-r1] feat(ui): implement Material 3 Expressive OLED EqualizerScreen, InteractiveEqCurveCanvas, and TierSelectorBar"
+        ],
+        "outputs": [
+          "HazyFX/settings.gradle.kts",
+          "HazyFX/build.gradle.kts",
+          "HazyFX/gradle/libs.versions.toml",
+          "HazyFX/app/build.gradle.kts",
+          "HazyFX/app/src/main/AndroidManifest.xml",
+          "HazyFX/app/src/main/cpp/CMakeLists.txt",
+          "HazyFX/app/src/main/cpp/hazyfx_dsp_jni.cpp",
+          "HazyFX/app/src/main/kotlin/dsp/hazy/fx/**"
+        ]
+      },
+      {
+        "step_id": "STEP_06_RUNNER",
+        "layer": "Layer C",
+        "agent": "06-runner",
+        "bound_tool": "execute_bash",
+        "status": "PENDING",
+        "outputs": [
+          "04_Functions_Tools/verify_hazyfx_project.py",
+          "04_Functions_Tools/build_telemetry_payload.json"
+        ]
+      },
+      {
+        "step_id": "GATE_III_RATIFICATION",
+        "layer": "Layer D, F & E",
+        "agent": "08-validator + 09-auditor + 10-arbiter + 11-archivist",
+        "bound_tool": "view_file / write_to_file",
+        "status": "PENDING",
+        "outputs": [
+          "03_Governance_Protocols/gate_audit_verdict.json",
+          "03_Governance_Protocols/static_validation_report.json",
+          "05_Memory_Telemetry/memory_ratification_record.json"
+        ]
+      }
+    ]
+  }
+}

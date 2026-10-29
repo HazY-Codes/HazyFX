@@ -1,0 +1,24 @@
+{
+  "agsl_visualizer_shader_uniforms": {
+    "schema_version": "1.0.0-r1",
+    "module": ":app",
+    "namespace": "dsp.hazy.fx.ui.shader",
+    "owner_agent": "04-themer",
+    "shader_name": "HazyFxSpectrumGlowShader",
+    "optical_glassmorphism": {
+      "backdrop_blur_radius_px": 28.0,
+      "surface_alpha": 0.76,
+      "refractive_border_stroke_dp": 1.0,
+      "curve_glow_sigma_px": 14.0
+    },
+    "uniforms": {
+      "uResolution": "float2",
+      "uPreampGainDb": "float",
+      "uLimiterActive": "int",
+      "uPrimaryCurveColor": "half4(0.0, 0.898, 1.0, 1.0)",
+      "uLimiterLineColor": "half4(1.0, 0.792, 0.157, 0.85)",
+      "min_text_contrast_guard": 4.5,
+      "min_ui_contrast_guard": 3.0
+    }
+  }
+}

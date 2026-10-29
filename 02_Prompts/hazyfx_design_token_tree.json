@@ -1,0 +1,49 @@
+{
+  "hazyfx_design_token_tree": {
+    "schema_version": "1.0.0-r1",
+    "module": ":app",
+    "namespace": "dsp.hazy.fx.ui.theme",
+    "owner_agent": "04-themer",
+    "wcag_standard": "WCAG_2_2_AA",
+    "oled_canvas_background": "0xFF000000",
+    "elevated_card_surface": "0xFF10131A",
+    "tokens": [
+      {
+        "token_id": "hazyfx:color/primary_cyan_electric",
+        "argb_hex": "0xFF00E5FF",
+        "contrast_vs_oled_black": 13.12,
+        "usage": "Active EQ curve stroke, active band thumb, Tier 1 badge"
+      },
+      {
+        "token_id": "hazyfx:color/secondary_violet_pulse",
+        "argb_hex": "0xFFB388FF",
+        "contrast_vs_oled_black": 8.46,
+        "usage": "Preamp & multiband compressor trace, Tier 2 Shizuku badge"
+      },
+      {
+        "token_id": "hazyfx:color/tertiary_amber_limiter",
+        "argb_hex": "0xFFFFCA28",
+        "contrast_vs_oled_black": 13.48,
+        "usage": "Brickwall limiter threshold line & gain reduction meter, Tier 3 Root badge"
+      },
+      {
+        "token_id": "hazyfx:color/error_clip_alert",
+        "argb_hex": "0xFFFF5252",
+        "contrast_vs_oled_black": 5.89,
+        "usage": "0dBFS clipping indicator & binder disconnect alert"
+      },
+      {
+        "token_id": "hazyfx:color/text_primary_high_emphasis",
+        "argb_hex": "0xFFF5F7FA",
+        "contrast_vs_oled_black": 19.34,
+        "usage": "Primary frequency labels, dB readouts, and header titles"
+      },
+      {
+        "token_id": "hazyfx:color/text_secondary_medium_emphasis",
+        "argb_hex": "0xFF9AA5B1",
+        "contrast_vs_oled_black": 8.21,
+        "usage": "Secondary Q-factor labels, session package names, and grid axis captions"
+      }
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+GNU GENERAL PUBLIC LICENSE
+Version 3, 29 June 2007
+
+Copyright (C) 2026 Hazy-codes (hazystr) — HazyFX (dsp.hazy.fx)
+Everyone is permitted to copy and distribute verbatim copies of this license document,
+but changing it is not allowed.
+
+HazyFX is free software: you can redistribute it and/or modify it under the terms of
+the GNU General Public License as published by the Free Software Foundation, version 3
+of the License (SPDX-License-Identifier: GPL-3.0-only).
+
+Architectural inspiration & GPL-3.0 reference attribution:
+- Equalizer314 (https://github.com/bearinmindcat/Equalizer314)
+- RootlessJamesDSP (https://github.com/timschneeb/RootlessJamesDSP)
+- ViPER4Android FX Redesign / ViperFX-RE (https://github.com/WSTxda/ViperFX-RE-Releases)
+
+Full license text: https://www.gnu.org/licenses/gpl-3.0.txt
