@@ -14,20 +14,27 @@ permissions:
   pull-requests: write
   issues: write
 
+concurrency:
+  group: ci-auto-fix-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-verify:
     name: Build, Verify & Self-Heal (12-healer / 13-restorer)
+    # Skip runs triggered by the auto-fix bot itself (prevents self-trigger loops)
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 35
 
     steps:
       - name: Checkout Repository (Full History for Dynamic SemVer)
-        uses: actions/checkout@v7
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ github.head_ref || github.ref_name }}
 
       - name: Set up JDK 27 (Temurin)
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '27'
@@ -45,7 +52,7 @@ jobs:
           fi
 
       - name: Setup Gradle 9.8.2 Cache
-        uses: gradle/actions/setup-gradle@v6
+        uses: gradle/actions/setup-gradle@v4
 
       - name: Grant Execute Permission & Ensure Debug Keystore
         run: |
@@ -80,20 +87,22 @@ jobs:
 
       - name: Upload Build Artifacts on Success
         if: success()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@v4
         with:
           name: hazyfx-debug-apk
           path: |
             app/build/outputs/apk/debug/*.apk
             app/src/main/assets/04_Functions_Tools/build_telemetry_payload.json
 
+      # Requires external secret GEMINI_API_KEY; without it (or on fork PRs, where
+      # secrets and push rights are unavailable) the step exits cleanly without repair.
       - name: Diagnose & Self-Heal Build Errors (07-patcher -> 12-healer -> 13-restorer)
-        if: failure()
+        if: failure() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository)
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           if [ -z "${GEMINI_API_KEY:-}" ]; then
-            echo "GEMINI_API_KEY not configured; skipping automated self-healing repair."
+            echo "::warning::GEMINI_API_KEY not configured; skipping automated self-healing repair."
             exit 0
           fi
           npm install -g @google/gemini-cli || true
@@ -101,14 +110,15 @@ jobs:
           if command -v gemini &> /dev/null; then
             gemini -p "Analyze error_tail.log for HazyFX (dsp.hazy.fx) and apply minimal atomic fixes adhering to GPL-3.0-only, JDK 27, SDK 36, NDK r30 (30.0.16248370), CMake 4.4.5 (C++23), and Kotlin 2.4.21." --yolo || true
           fi
-          if [ -n "$(git status --porcelain)" ]; then
+          if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
             if python3 app/src/main/assets/04_Functions_Tools/verify_hazyfx_project.py && ./gradlew assembleDebug testDebugUnitTest; then
               VER_NAME=$(grep -E '^VERSION_NAME=' version.properties | head -n 1 | cut -d'=' -f2 | tr -d '[:space:]')
               VER_NAME=${VER_NAME:-v1.1.0-r9}
               git config user.name "github-actions[bot]"
               git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
               git add -A
+              git reset -q -- verify_output.log build_output.log error_tail.log || true
               git commit -m "[${VER_NAME}] fix(build): automated CI self-healing repair [skip ci]"
-              git push
+              git push origin "HEAD:${{ github.head_ref || github.ref_name }}"
             fi
           fi
