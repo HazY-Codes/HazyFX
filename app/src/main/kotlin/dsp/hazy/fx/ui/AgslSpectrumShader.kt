@@ -43,6 +43,10 @@ object AgslSpectrumShader {
         uniform float uPeakGainReductionDb;
         uniform float uLimiterThresholdNorm;
         uniform int uLimiterActive;
+        uniform half4 uPrimaryCurveColor;
+        uniform half4 uSpectrumFillColor;
+        uniform half4 uLimiterLineColor;
+        uniform half4 uPeakHoldMintColor;
 
         half4 main(float2 fragCoord) {
             float2 uv = fragCoord / max(uResolution, float2(1.0, 1.0));
@@ -52,21 +56,25 @@ object AgslSpectrumShader {
             // Vertical harmonic aura proportional to live FFT energy (SecondaryVioletPulse #B388FF)
             float energyNorm = clamp(uMeanSpectrumEnergy, 0.0, 1.0);
             float verticalGlow = (1.0 - uv.y) * energyNorm * 0.24;
-            half3 violetPulse = half3(0.702, 0.533, 1.0) * half(verticalGlow);
+            half3 violetPulse = uSpectrumFillColor.rgb * half(verticalGlow);
 
             // Subtle cyan horizon glow near 0 dB center axis (PrimaryCyanElectric #00E5FF)
             float centerDist = abs(uv.y - 0.5);
             float axisGlow = exp(-centerDist * 14.0) * (0.08 + 0.06 * energyNorm);
-            half3 cyanAxis = half3(0.0, 0.898, 1.0) * half(axisGlow);
+            half3 cyanAxis = uPrimaryCurveColor.rgb * half(axisGlow);
 
             // Top ceiling amber compression glow when gain reduction is active (TertiaryAmberLimiter #FFCA28)
             float grNorm = clamp(uPeakGainReductionDb / 18.0, 0.0, 1.0);
             float ceilingGlow = (uLimiterActive == 1)
                 ? exp(-uv.y * 8.0) * grNorm * 0.30
                 : 0.0;
-            half3 amberCeiling = half3(1.0, 0.792, 0.157) * half(ceilingGlow);
+            half3 amberCeiling = uLimiterLineColor.rgb * half(ceilingGlow);
 
-            half3 finalRgb = clamp(oledBase + violetPulse + cyanAxis + amberCeiling, half3(0.0), half3(1.0));
+            // Faint peak-hold mint tint at the floor under high FFT energy
+            float mintGlow = uv.y * energyNorm * energyNorm * 0.06;
+            half3 mintFloor = uPeakHoldMintColor.rgb * half(mintGlow);
+
+            half3 finalRgb = clamp(oledBase + violetPulse + cyanAxis + amberCeiling + mintFloor, half3(0.0), half3(1.0));
             return half4(finalRgb, 1.0);
         }
     """
@@ -119,6 +127,10 @@ object AgslSpectrumShader {
                     setFloatUniform("uPeakGainReductionDb", spectrumTelemetry.masterGainReductionDb)
                     setFloatUniform("uLimiterThresholdNorm", limiterNorm)
                     setIntUniform("uLimiterActive", if (limiterEnabled) 1 else 0)
+                    setFloatUniform("uPrimaryCurveColor", 0.0f, 0.898f, 1.0f, 1.0f)
+                    setFloatUniform("uSpectrumFillColor", 0.702f, 0.533f, 1.0f, 0.52f)
+                    setFloatUniform("uLimiterLineColor", 1.0f, 0.792f, 0.157f, 0.88f)
+                    setFloatUniform("uPeakHoldMintColor", 0.412f, 0.941f, 0.682f, 0.90f)
                 }
                 drawRect(brush = ShaderBrush(shader), size = size)
                 agslRendered = true

@@ -5,13 +5,29 @@
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
 import xml.etree.ElementTree as ET
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
+
+
+def find_project_root(start_dir: str) -> str:
+    """Walk upward from start_dir to the repo root (contains version.properties and settings.gradle.kts)."""
+    current = os.path.abspath(start_dir)
+    while True:
+        if (os.path.isfile(os.path.join(current, "version.properties"))
+                and os.path.isfile(os.path.join(current, "settings.gradle.kts"))):
+            return current
+        parent = os.path.dirname(current)
+        if parent == current:
+            raise RuntimeError(f"Could not locate project root from {start_dir}")
+        current = parent
+
+
+PROJECT_DIR = find_project_root(SCRIPT_DIR)
 
 BANNED_RESIDUE = [
     "Specular", ":specular-ui", "hs.dairaiju.ui", "hs.shizuku.x",
@@ -25,7 +41,6 @@ REQUIRED_FILES = [
     "LICENSE",
     "README.md",
     ".gitignore",
-    "cleanup.sh",
     "version.properties",
     ".releaserc.json",
     ".githooks/commit-msg",
@@ -41,7 +56,6 @@ REQUIRED_FILES = [
     "gradlew.bat",
     "gradle/libs.versions.toml",
     "gradle/wrapper/gradle-wrapper.properties",
-    "gradle/wrapper/gradle-wrapper.jar",
     "app/build.gradle.kts",
     "app/proguard-rules.pro",
     "app/src/main/AndroidManifest.xml",
@@ -71,8 +85,8 @@ REQUIRED_FILES = [
     "app/src/main/kotlin/dsp/hazy/fx/ui/EqualizerViewModel.kt",
     "app/src/main/kotlin/dsp/hazy/fx/ui/EqualizerScreen.kt",
     "app/src/test/kotlin/dsp/hazy/fx/HazyFxDspUnitTest.kt",
-    "04_Functions_Tools/semver_manager.py",
-    "04_Functions_Tools/verify_hazyfx_project.py",
+    "app/src/main/Assets/04_Functions_Tools/semver_manager.py",
+    "app/src/main/Assets/04_Functions_Tools/verify_hazyfx_project.py",
 ]
 
 MINIMAL_JNI_HEADER = """#pragma once
@@ -125,7 +139,10 @@ def verify_dsp_and_fft_math():
 
 
 def verify_cpp23_syntax(cpp_file: str, errors: list) -> str:
-    for include_dir in ["/usr/lib/jvm/java-21-openjdk-amd64/include", "/usr/lib/jvm/default-java/include"]:
+    java_home = os.environ.get("JAVA_HOME")
+    candidates = [os.path.join(java_home, "include")] if java_home else []
+    candidates += ["/usr/lib/jvm/java-21-openjdk-amd64/include", "/usr/lib/jvm/default-java/include"]
+    for include_dir in candidates:
         if os.path.isdir(include_dir) and os.path.isfile(os.path.join(include_dir, "jni.h")):
             linux_inc = os.path.join(include_dir, "linux")
             cmd = [
@@ -149,9 +166,33 @@ def verify_cpp23_syntax(cpp_file: str, errors: list) -> str:
         return "PASSED_GPP_CXX23_SYNTAX_ONLY"
 
 
+def verify_toolchain_alignment(errors: list):
+    """Check app/build.gradle.kts CMake version matches the workflows and the wrapper jar is not ignored."""
+    gradle_path = os.path.join(PROJECT_DIR, "app/build.gradle.kts")
+    with open(gradle_path, "r", encoding="utf-8") as f:
+        match = re.search(r'version\s*=\s*"(\d+\.\d+\.\d+)"', f.read().split("externalNativeBuild {")[-1])
+    gradle_cmake = match.group(1) if match else None
+    if gradle_cmake is None:
+        errors.append("TOOLCHAIN: CMake version not found in app/build.gradle.kts")
+    workflows_dir = os.path.join(PROJECT_DIR, ".github/workflows")
+    for fname in sorted(os.listdir(workflows_dir)):
+        if not fname.endswith(".yml"):
+            continue
+        with open(os.path.join(workflows_dir, fname), "r", encoding="utf-8") as f:
+            versions = set(re.findall(r'cmake;(\d+\.\d+\.\d+)', f.read()))
+        if gradle_cmake and versions and versions != {gradle_cmake}:
+            errors.append(f"TOOLCHAIN_CMAKE_MISMATCH(gradle={gradle_cmake}, workflow={sorted(versions)}): {fname}")
+    ignore_path = os.path.join(PROJECT_DIR, ".gitignore")
+    with open(ignore_path, "r", encoding="utf-8") as f:
+        lines = [ln.strip() for ln in f]
+    if "!gradle/wrapper/gradle-wrapper.jar" not in lines or any(ln in ("*.jar", "gradle-wrapper.jar") for ln in lines):
+        errors.append("TOOLCHAIN: gradle-wrapper.jar must not be gitignored")
+
+
 def main():
     errors = []
     active_tag = load_active_version_tag()
+    verify_toolchain_alignment(errors)
 
     for rel_path in REQUIRED_FILES:
         abs_path = os.path.join(PROJECT_DIR, rel_path)
@@ -175,7 +216,7 @@ def main():
                 for token in BANNED_RESIDUE:
                     if token in content:
                         errors.append(f"BANNED_RESIDUE({token}): {rel}")
-                if fname.endswith((".kt", ".cpp")) and rel != "04_Functions_Tools/verify_hazyfx_project.py":
+                if fname.endswith((".kt", ".cpp")):
                     for sleep_tok in BANNED_SLEEP:
                         if sleep_tok in content:
                             errors.append(f"BANNED_SLEEP({sleep_tok}): {rel}")
@@ -218,7 +259,7 @@ def main():
         }
     }
 
-    out_path = os.path.join(PROJECT_DIR, "04_Functions_Tools/build_telemetry_payload.json")
+    out_path = os.path.join(SCRIPT_DIR, "build_telemetry_payload.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2)
 

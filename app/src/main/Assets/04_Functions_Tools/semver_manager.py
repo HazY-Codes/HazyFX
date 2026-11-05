@@ -9,7 +9,7 @@ import re
 import sys
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_ROOT = os.path.dirname(SCRIPT_DIR)
+PROJECT_ROOT = os.path.abspath(os.path.join(SCRIPT_DIR, *([os.pardir] * 5)))
 VERSION_FILE = os.path.join(PROJECT_ROOT, "version.properties")
 COMMIT_MSG_OUT = os.path.join(PROJECT_ROOT, "COMMIT_MESSAGE.txt")
 
