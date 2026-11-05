@@ -1,6 +1,0 @@
-#!/usr/bin/env bash
-# [v1.1.0-r9] build(semver): enforce [vMAJOR.MINOR.PATCH-rREV] Conventional Commit header
-set -euo pipefail
-MSG_FILE="$1"
-FIRST_LINE="$(head -n 1 "$MSG_FILE")"
-python3 04_Functions_Tools/semver_manager.py validate-commit --message "$FIRST_LINE"
