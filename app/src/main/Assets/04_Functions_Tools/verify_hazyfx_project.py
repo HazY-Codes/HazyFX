@@ -5,6 +5,7 @@
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -138,7 +139,10 @@ def verify_dsp_and_fft_math():
 
 
 def verify_cpp23_syntax(cpp_file: str, errors: list) -> str:
-    for include_dir in ["/usr/lib/jvm/java-21-openjdk-amd64/include", "/usr/lib/jvm/default-java/include"]:
+    java_home = os.environ.get("JAVA_HOME")
+    candidates = [os.path.join(java_home, "include")] if java_home else []
+    candidates += ["/usr/lib/jvm/java-21-openjdk-amd64/include", "/usr/lib/jvm/default-java/include"]
+    for include_dir in candidates:
         if os.path.isdir(include_dir) and os.path.isfile(os.path.join(include_dir, "jni.h")):
             linux_inc = os.path.join(include_dir, "linux")
             cmd = [
@@ -162,9 +166,33 @@ def verify_cpp23_syntax(cpp_file: str, errors: list) -> str:
         return "PASSED_GPP_CXX23_SYNTAX_ONLY"
 
 
+def verify_toolchain_alignment(errors: list):
+    """Check app/build.gradle.kts CMake version matches the workflows and the wrapper jar is not ignored."""
+    gradle_path = os.path.join(PROJECT_DIR, "app/build.gradle.kts")
+    with open(gradle_path, "r", encoding="utf-8") as f:
+        match = re.search(r'version\s*=\s*"(\d+\.\d+\.\d+)"', f.read().split("externalNativeBuild {")[-1])
+    gradle_cmake = match.group(1) if match else None
+    if gradle_cmake is None:
+        errors.append("TOOLCHAIN: CMake version not found in app/build.gradle.kts")
+    workflows_dir = os.path.join(PROJECT_DIR, ".github/workflows")
+    for fname in sorted(os.listdir(workflows_dir)):
+        if not fname.endswith(".yml"):
+            continue
+        with open(os.path.join(workflows_dir, fname), "r", encoding="utf-8") as f:
+            versions = set(re.findall(r'cmake;(\d+\.\d+\.\d+)', f.read()))
+        if gradle_cmake and versions and versions != {gradle_cmake}:
+            errors.append(f"TOOLCHAIN_CMAKE_MISMATCH(gradle={gradle_cmake}, workflow={sorted(versions)}): {fname}")
+    ignore_path = os.path.join(PROJECT_DIR, ".gitignore")
+    with open(ignore_path, "r", encoding="utf-8") as f:
+        lines = [ln.strip() for ln in f]
+    if "!gradle/wrapper/gradle-wrapper.jar" not in lines or any(ln in ("*.jar", "gradle-wrapper.jar") for ln in lines):
+        errors.append("TOOLCHAIN: gradle-wrapper.jar must not be gitignored")
+
+
 def main():
     errors = []
     active_tag = load_active_version_tag()
+    verify_toolchain_alignment(errors)
 
     for rel_path in REQUIRED_FILES:
         abs_path = os.path.join(PROJECT_DIR, rel_path)

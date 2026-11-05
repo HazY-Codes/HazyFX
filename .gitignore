@@ -12,4 +12,5 @@ local.properties
 *.aab
 *.keystore
 *.jks
+!gradle/wrapper/gradle-wrapper.jar
 COMMIT_MESSAGE.txt

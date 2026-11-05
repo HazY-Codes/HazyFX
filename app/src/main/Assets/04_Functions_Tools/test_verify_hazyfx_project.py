@@ -23,6 +23,11 @@ class VerifierPathTest(unittest.TestCase):
         self.assertNotIn("gradle/wrapper/gradle-wrapper.jar", v.REQUIRED_FILES)
         self.assertFalse([p for p in v.REQUIRED_FILES if p.startswith("04_Functions_Tools/")])
 
+    def test_toolchain_alignment(self):
+        errors = []
+        v.verify_toolchain_alignment(errors)
+        self.assertEqual([], errors)
+
     def test_find_project_root_from_nested_dir(self):
         with tempfile.TemporaryDirectory() as tmp:
             for name in ("version.properties", "settings.gradle.kts"):
