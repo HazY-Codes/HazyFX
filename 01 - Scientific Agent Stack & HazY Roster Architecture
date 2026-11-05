@@ -1,0 +1,19 @@
+# Scientific Agent Stack & HazY Ecosystem Architecture
+
+## 1. Overview of the Extended Agent Stack
+The autonomous engineering workflow extends the four-layer Scientific Agent Stack by introducing a dedicated **Human-Agent Conversational Intake Layer** at the ingestion boundary and a **Consensus & Referee Layer** across all execution stages:
+
+1. **Layer 0: Human Conversational Interaction & Intent Extraction Layer (`tanuki-liaison` / Executive Intake Analyst)**
+   - Serves as the dedicated conversational bridge between the Human Project Leader and the autonomous agent team.
+   - Methodically extracts user intents, project purpose, use-cases, goals, and hard-coded constraints across Global, Project, and Task scopes.
+   - Cross-references all user statements against provided data sources, notebook repositories, and empirical documentation from an objective, bias-free perspective before forwarding structured payloads to `tanuki-coordinator`.
+2. **Layer 1: Hierarchical Planner (`tanuki-coordinator`, `tanuki-brainstormer`, `tanuki-themer`)**
+   - Decomposes validated human intents and extracted requirements into modular architectural game-plans, execution vectors (`UID 0` Root -> `UID 1000` System_Server -> Dhizuku -> Shizuku `UID 2000`), and dependency graphs.
+3. **Layer 2: Dynamic Controller (`tanuki-forge`, `tanuki-crucible`, `tanuki-patchdoctor`, `tanuki-theme-*`)**
+   - Dynamically selects tools and delegates subtasks to domain-tuned Android engineering agents (zero-AIDL reflection, in-memory FRRO compilation, POSIX PTY native bridges, Gradle/NDK build verification).
+4. **Layer 3: Retrieval Layer (`specguard`, `tanuki-theme-validator`, Empirical Research Agent)**
+   - Grounds all decisions in immutable evidence: AOSP SDK 35 source signatures, Binder transaction return codes (`0x0: TRANSACTION_SUCCESS`), WCAG 2.2 AA contrast calculations, and verified notebook sources.
+5. **Layer 4: Persistent Memory Substrate (`tanuki-theme-devops`)**
+   - Captures build telemetry, resolved `tanuki-patchdoctor` patches, and architectural decision records (ADRs) across sessions (`Dev/Resources/Dairaiju.Docs`, `EPOCH_HISTORY.md`, and Gemini Notebook sources) to streamline future projects.
+6. **Consensus & Referee Layer (`tanuki-auditor`, `specguard`, Anti-Hallucination Specialist)**
+   - Enforces hard-coded rulesets, conducts periodic anti-hallucination audits, challenges assumptions with alternative outlooks, and exercises unilateral stop-work authority (`HALT_EXECUTION`) whenever ambiguity or conflict arises.
