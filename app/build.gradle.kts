@@ -1,4 +1,4 @@
-// [v1.1.0-r9] build(app): configure SDK 36, NDK r30 (30.0.16248370), CMake 4.4.0 (C++23), Kotlin 2.4.21 compilerOptions, signingConfigs, and dynamic SemVer
+// [v1.1.0-r9] build(app): configure SDK 36, NDK r30 (30.0.16248370), CMake 4.4.5 (C++23), Kotlin 2.4.21 compilerOptions, signingConfigs, and dynamic SemVer
 // SPDX-License-Identifier: GPL-3.0-only
 
 import java.util.Properties
@@ -119,7 +119,7 @@ android {
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
-            version = "4.4.0"
+            version = "4.4.5"
         }
     }
 
