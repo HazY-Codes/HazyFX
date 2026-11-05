@@ -107,6 +107,28 @@ class HazyFxDspUnitTest {
     }
 
     @Test
+    fun agslSourceDeclaresEveryUniformFromSpecJson() {
+        val specFile = java.io.File("src/main/Assets/02_Prompts/agsl_visualizer_shader_uniforms.json")
+        assertTrue("Spec JSON not found at ${specFile.absolutePath}", specFile.isFile)
+        val block = specFile.readText().substringAfter("\"uniforms\"")
+        val entry = Regex("\"(u[A-Za-z]+)\"\\s*:\\s*\"(float2|float|int|half4)(?:\\(|\")")
+        val specs = entry.findAll(block).map { it.groupValues[1] to it.groupValues[2] }.toList()
+        assertEquals(10, specs.size)
+        specs.forEach { (name, type) ->
+            assertTrue(
+                "AGSL source missing 'uniform $type $name;'",
+                AgslSpectrumShader.AGSL_SOURCE.contains("uniform $type $name;")
+            )
+        }
+    }
+
+    @Test
+    fun agslSourceHasNoBannedSleepTokens() {
+        assertTrue(!AgslSpectrumShader.AGSL_SOURCE.contains("delay("))
+        assertTrue(!AgslSpectrumShader.AGSL_SOURCE.contains("Thread.sleep"))
+    }
+
+    @Test
     fun gainReductionAndAgslNormalizedEnergyComputeDeterministically() {
         val hotBins = FloatArray(64) { -2.0f }
         val boostedBands = EqualizerState.defaultIso10Bands(List(10) { 8.0f })
