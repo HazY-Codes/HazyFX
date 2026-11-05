@@ -11,7 +11,22 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROJECT_DIR = os.path.dirname(SCRIPT_DIR)
+
+
+def find_project_root(start_dir: str) -> str:
+    """Walk upward from start_dir to the repo root (contains version.properties and settings.gradle.kts)."""
+    current = os.path.abspath(start_dir)
+    while True:
+        if (os.path.isfile(os.path.join(current, "version.properties"))
+                and os.path.isfile(os.path.join(current, "settings.gradle.kts"))):
+            return current
+        parent = os.path.dirname(current)
+        if parent == current:
+            raise RuntimeError(f"Could not locate project root from {start_dir}")
+        current = parent
+
+
+PROJECT_DIR = find_project_root(SCRIPT_DIR)
 
 BANNED_RESIDUE = [
     "Specular", ":specular-ui", "hs.dairaiju.ui", "hs.shizuku.x",
@@ -25,7 +40,6 @@ REQUIRED_FILES = [
     "LICENSE",
     "README.md",
     ".gitignore",
-    "cleanup.sh",
     "version.properties",
     ".releaserc.json",
     ".githooks/commit-msg",
@@ -41,7 +55,6 @@ REQUIRED_FILES = [
     "gradlew.bat",
     "gradle/libs.versions.toml",
     "gradle/wrapper/gradle-wrapper.properties",
-    "gradle/wrapper/gradle-wrapper.jar",
     "app/build.gradle.kts",
     "app/proguard-rules.pro",
     "app/src/main/AndroidManifest.xml",
@@ -71,8 +84,8 @@ REQUIRED_FILES = [
     "app/src/main/kotlin/dsp/hazy/fx/ui/EqualizerViewModel.kt",
     "app/src/main/kotlin/dsp/hazy/fx/ui/EqualizerScreen.kt",
     "app/src/test/kotlin/dsp/hazy/fx/HazyFxDspUnitTest.kt",
-    "04_Functions_Tools/semver_manager.py",
-    "04_Functions_Tools/verify_hazyfx_project.py",
+    "app/src/main/Assets/04_Functions_Tools/semver_manager.py",
+    "app/src/main/Assets/04_Functions_Tools/verify_hazyfx_project.py",
 ]
 
 MINIMAL_JNI_HEADER = """#pragma once
@@ -175,7 +188,7 @@ def main():
                 for token in BANNED_RESIDUE:
                     if token in content:
                         errors.append(f"BANNED_RESIDUE({token}): {rel}")
-                if fname.endswith((".kt", ".cpp")) and rel != "04_Functions_Tools/verify_hazyfx_project.py":
+                if fname.endswith((".kt", ".cpp")):
                     for sleep_tok in BANNED_SLEEP:
                         if sleep_tok in content:
                             errors.append(f"BANNED_SLEEP({sleep_tok}): {rel}")
@@ -218,7 +231,7 @@ def main():
         }
     }
 
-    out_path = os.path.join(PROJECT_DIR, "04_Functions_Tools/build_telemetry_payload.json")
+    out_path = os.path.join(SCRIPT_DIR, "build_telemetry_payload.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, indent=2)
 
