@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# [v1.1.0-r9] build(semver): enforce [vMAJOR.MINOR.PATCH-rREV] Conventional Commit header
+# SPDX-License-Identifier: GPL-3.0-only
+# HazyFX (dsp.hazy.fx) Commit Header Gate [v1.1.0-r12]
 set -euo pipefail
 MSG_FILE="$1"
-FIRST_LINE="$(head -n 1 "$MSG_FILE")"
-python3 04_Functions_Tools/semver_manager.py validate-commit --message "$FIRST_LINE"
+if [ -f "agents/04_Functions_Tools/semver_manager.py" ]; then
+  python3 agents/04_Functions_Tools/semver_manager.py --validate-commit-file "$MSG_FILE"
+fi

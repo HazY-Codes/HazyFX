@@ -1,18 +1,35 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- [v1.1.0-r9] feat(res): WCAG 2.2 AA electric cyan (#00E5FF) & violet (#B388FF) biquad wave adaptive icon foreground -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:strokeColor="#00E5FF"
-        android:strokeWidth="5"
-        android:strokeLineCap="round"
-        android:pathData="M24,62 Q38,32 54,54 T84,42" />
+        android:fillColor="#15FFFFFF"
+        android:pathData="M30,34h4v40h-4z M42,26h4v48h-4z M54,20h4v54h-4z M66,28h4v46h-4z M78,38h4v36h-4z" />
     <path
-        android:strokeColor="#B388FF"
-        android:strokeWidth="3"
+        android:strokeWidth="3.5"
         android:strokeLineCap="round"
-        android:pathData="M30,72 L30,48 M46,72 L46,38 M62,72 L62,52 M78,72 L78,34" />
+        android:strokeLineJoin="round"
+        android:pathData="M22,54 C32,54 36,36 44,36 C52,36 50,68 62,68 C72,68 76,46 86,46">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:startX="22"
+                android:startY="54"
+                android:endX="86"
+                android:endY="46"
+                android:type="linear">
+                <item android:offset="0.0" android:color="#00E5FF" />
+                <item android:offset="0.5" android:color="#7C4DFF" />
+                <item android:offset="1.0" android:color="#00E5FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#00E5FF"
+        android:pathData="M44,36m-2.5,0a2.5,2.5 0 1,0 5,0a2.5,2.5 0 1,0 -5,0" />
+    <path
+        android:fillColor="#B388FF"
+        android:pathData="M62,68m-2.5,0a2.5,2.5 0 1,0 5,0a2.5,2.5 0 1,0 -5,0" />
 </vector>

@@ -1,12 +1,21 @@
-// [v1.1.0-r9] build(root): configure HazyFX settings, version catalog, and root Gradle build
 // SPDX-License-Identifier: GPL-3.0-only
-
+// HazyFX (dsp.hazy.fx) [v1.2.0-r16]
 pluginManagement {
     repositories {
-        google()
+        google {
+            content {
+                includeGroupByRegex("com\\.android.*")
+                includeGroupByRegex("com\\.google.*")
+                includeGroupByRegex("androidx.*")
+            }
+        }
         mavenCentral()
         gradlePluginPortal()
     }
+}
+
+plugins {
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
 }
 
 dependencyResolutionManagement {

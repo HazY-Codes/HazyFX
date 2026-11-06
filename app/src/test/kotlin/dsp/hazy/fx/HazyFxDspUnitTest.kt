@@ -1,125 +1,173 @@
-// [v1.1.0-r9] test(dsp): add JUnit 4 host unit tests for FFT decimation, gain-reduction metering, AGSL energy, RBJ biquad, and EqualizerAPO
 // SPDX-License-Identifier: GPL-3.0-only
-
+// HazyFX (dsp.hazy.fx) JUnit 4 Host Test Suite: RBJ 6-Topology, MBC, AutoEQ, Routing & Tier 2 BS2B/Convolver [v1.2.0-r16]
 package dsp.hazy.fx
 
+import android.media.AudioDeviceInfo
 import dsp.hazy.fx.dsp.NativeBiquadBridge
 import dsp.hazy.fx.dsp.SpectrumTelemetryEngine
 import dsp.hazy.fx.dsp.Tier1DynamicsProcessingEngine
-import dsp.hazy.fx.model.EqBand
+import dsp.hazy.fx.dsp.Tier2ShizukuCaptureEngine
+import dsp.hazy.fx.model.AudioOutputRouteType
+import dsp.hazy.fx.model.AutoEqCategory
+import dsp.hazy.fx.model.AutoEqPresetRepository
+import dsp.hazy.fx.model.BiquadFilterType
+import dsp.hazy.fx.model.Bs2bCrossfeedProfile
+import dsp.hazy.fx.model.ConvolverIrPreset
+import dsp.hazy.fx.model.DspProcessingTier
 import dsp.hazy.fx.model.EqualizerApoParser
 import dsp.hazy.fx.model.EqualizerState
-import dsp.hazy.fx.model.LimiterConfig
+import dsp.hazy.fx.model.MbcBandConfig
+import dsp.hazy.fx.model.Tier2DspConfig
+import dsp.hazy.fx.model.defaultIso10Bands
+import dsp.hazy.fx.service.AudioOutputDeviceRouter
+import dsp.hazy.fx.service.ResolvedOutputRoute
 import dsp.hazy.fx.ui.AgslSpectrumShader
+import dsp.hazy.fx.ui.HazyFxTokens
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class HazyFxDspUnitTest {
 
     @Test
-    fun preferredFrameDurationMatchesRootlessJamesDspFormula() {
-        val durationMs = Tier1DynamicsProcessingEngine.computePreferredFrameDurationMs(
-            blockSizeSamples = 1024,
-            sampleRateHz = 48000.0f
-        )
-        assertEquals(21.322916f, durationMs, 1e-4f)
+    fun preferredFrameDurationMatches1024SamplesAt48kHz() {
+        val engine = Tier1DynamicsProcessingEngine(sampleRateHz = 48000, blockSizeSamples = 1024)
+        val durationMs = engine.computePreferredFrameDurationMs()
+        assertEquals(21.322916f, durationMs, 0.001f)
     }
 
     @Test
-    fun flatEqProducesConstantPreampMagnitudeCurve() {
-        val flatBands = EqualizerState.defaultIso10Bands()
-        val curve = NativeBiquadBridge.computePureKotlinCurve(
-            bands = flatBands,
-            preampDb = -3.5f,
-            sampleRate = 48000.0f,
-            numPoints = 64
+    fun allSixRbjBiquadTopologiesProduceDeterministicMagnitudeResponses() {
+        val pkDb = NativeBiquadBridge.evaluateRbjBiquadDb(
+            BiquadFilterType.PEAKING, 1000.0, 6.0, 1.41, 1000.0, 48000.0
         )
-        assertEquals(64, curve.size)
-        curve.forEach { pointDb ->
-            assertEquals(-3.5f, pointDb, 1e-3f)
-        }
+        assertEquals(6.0, pkDb, 0.05)
+
+        val lscLow = NativeBiquadBridge.evaluateRbjBiquadDb(
+            BiquadFilterType.LOW_SHELF, 105.0, 6.0, 0.70, 25.0, 48000.0
+        )
+        assertTrue(lscLow > 5.0)
+
+        val hscHigh = NativeBiquadBridge.evaluateRbjBiquadDb(
+            BiquadFilterType.HIGH_SHELF, 10000.0, -3.5, 0.70, 18000.0, 48000.0
+        )
+        assertTrue(hscHigh < -2.5)
+
+        val bpCenter = NativeBiquadBridge.evaluateRbjBiquadDb(
+            BiquadFilterType.BAND_PASS, 1000.0, 0.0, 2.0, 1000.0, 48000.0
+        )
+        assertEquals(0.0, bpCenter, 0.05)
+
+        val notchCenter = NativeBiquadBridge.evaluateRbjBiquadDb(
+            BiquadFilterType.NOTCH, 1000.0, 0.0, 4.0, 1000.0, 48000.0
+        )
+        assertTrue(notchCenter < -40.0)
+
+        val allPassMag = NativeBiquadBridge.evaluateRbjBiquadDb(
+            BiquadFilterType.ALL_PASS, 1000.0, 6.0, 1.41, 450.0, 48000.0
+        )
+        assertEquals(0.0, allPassMag, 0.01)
     }
 
     @Test
-    fun peakingEqBoostRaisesCenterFrequencyMagnitude() {
-        val bands = EqualizerState.defaultIso10Bands().map { band ->
-            if (band.centerFreqHz == 1000.0f) band.copy(gainDb = 6.0f) else band
-        }
-        val curve = NativeBiquadBridge.computePureKotlinCurve(
-            bands = bands,
-            preampDb = 0.0f,
-            sampleRate = 48000.0f,
-            numPoints = 128
+    fun softKneeMbcGainReductionMatchesAnalyticalTransferCurve() {
+        val telemetry = SpectrumTelemetryEngine()
+        val band = MbcBandConfig(
+            index = 0,
+            cutoffFrequencyHz = 62.5f,
+            enabled = true,
+            thresholdDb = -20.0f,
+            ratio = 3.2f,
+            kneeWidthDb = 6.0f
         )
-        val maxGain = curve.maxOrNull() ?: 0.0f
-        assertTrue("Expected peak near +6.0 dB, got $maxGain", maxGain > 5.5f)
+        val grDb = telemetry.computeSoftKneeGainReductionDb(-8.0f, band)
+        assertEquals(8.25f, grDb, 0.05f)
     }
 
     @Test
-    fun equalizerApoRoundTripAndNormalizationPreserveBands() {
-        val state = EqualizerState(
-            preampDb = -4.2f,
-            bands = EqualizerState.defaultIso10Bands(
-                listOf(4.0f, 3.5f, 1.5f, -0.5f, -1.0f, 0.5f, 2.8f, 3.8f, 2.0f, 0.5f)
-            )
-        )
-        val exported = EqualizerApoParser.export(state.preampDb, state.bands)
-        val parsed = EqualizerApoParser.parse(exported)
-        assertEquals(-4.2f, parsed.preampDb, 1e-2f)
-        assertEquals(10, parsed.bands.size)
+    fun autoEqRepositorySearchAndIso10NormalizationPreserveShelfTopologies() {
+        val mdrResults = AutoEqPresetRepository.searchPresets("MDR-R10", AutoEqCategory.OVER_EAR)
+        assertEquals(1, mdrResults.size)
+        val mdr = mdrResults.first()
+        assertEquals(-6.2f, mdr.preampDb, 0.01f)
+        assertEquals(10, mdr.bands.size)
+        assertEquals(BiquadFilterType.LOW_SHELF, mdr.bands.first().filterType)
+        assertEquals(BiquadFilterType.HIGH_SHELF, mdr.bands.last().filterType)
 
-        val fiveBandInput = listOf(
-            EqBand(0, 60.0f, 5.0f, 1.41f, true),
-            EqBand(1, 250.0f, -2.0f, 1.41f, true),
-            EqBand(2, 1000.0f, 3.0f, 1.41f, true),
-            EqBand(3, 4000.0f, 4.0f, 1.41f, true),
-            EqBand(4, 12000.0f, 2.0f, 1.41f, true)
-        )
-        val normalized = EqualizerApoParser.normalizeToIso10Bands(fiveBandInput)
-        assertEquals(10, normalized.size)
-        assertEquals(31.5f, normalized.first().centerFreqHz, 1e-2f)
-        assertEquals(16000.0f, normalized.last().centerFreqHz, 1e-2f)
+        val exported = EqualizerApoParser.export(mdr)
+        val reparsed = EqualizerApoParser.parse(exported, mdr.name)
+        assertEquals(mdr.preampDb, reparsed.preampDb, 0.05f)
     }
 
     @Test
-    fun fftLogBinDecimationAndBallisticsRemainWithinValidBounds() {
-        val fftBytes = ByteArray(1024) { idx ->
-            if (idx % 2 == 0) 64.toByte() else 32.toByte()
-        }
-        val logBins = SpectrumTelemetryEngine.decimateFftToLogBins(fftBytes, numBins = 64)
-        assertEquals(64, logBins.size)
-        logBins.forEach { db ->
-            assertTrue("Expected dB in [-90, 0], got $db", db in -90.0f..0.0f)
-        }
-
-        val silentBins = FloatArray(64) { -90.0f }
-        val smoothedAttack = SpectrumTelemetryEngine.applyBallisticSmoothing(
-            previousBinsDb = silentBins,
-            currentBinsDb = logBins,
-            alphaAttack = 0.65f,
-            alphaRelease = 0.18f
+    fun audioOutputDeviceRouterPrioritizesExternalSinksAndRecallsRouteProfile() {
+        assertEquals(
+            AudioOutputRouteType.USB_DAC,
+            AudioOutputDeviceRouter.classifyDeviceType(AudioDeviceInfo.TYPE_USB_HEADSET)
         )
-        assertTrue(smoothedAttack[32] > -90.0f)
-
-        val peaks = SpectrumTelemetryEngine.updatePeakHoldBins(silentBins, smoothedAttack)
-        assertEquals(smoothedAttack[32], peaks[32], 1e-3f)
+        val candidates = listOf(
+            ResolvedOutputRoute(AudioOutputRouteType.BUILTIN_SPEAKER, "Speaker"),
+            ResolvedOutputRoute(AudioOutputRouteType.BLUETOOTH_A2DP, "Liberty 5 Pro"),
+            ResolvedOutputRoute(AudioOutputRouteType.USB_DAC, "FiiO KA17")
+        )
+        val best = AudioOutputDeviceRouter.selectHighestPriorityRoute(candidates)
+        assertEquals(AudioOutputRouteType.USB_DAC, best.routeType)
+        assertEquals("FiiO KA17", best.deviceName)
     }
 
     @Test
-    fun gainReductionAndAgslNormalizedEnergyComputeDeterministically() {
-        val hotBins = FloatArray(64) { -2.0f }
-        val boostedBands = EqualizerState.defaultIso10Bands(List(10) { 8.0f })
-        val grList = SpectrumTelemetryEngine.computePerBandGainReductionDb(
-            logBinsDb = hotBins,
-            bands = boostedBands,
-            preampDb = 3.0f,
-            limiter = LimiterConfig(enabled = true, ratio = 10.0f, thresholdDb = -0.2f)
-        )
-        assertEquals(10, grList.size)
-        assertTrue("Expected positive gain reduction when signal exceeds limiter threshold", grList.all { it > 4.0f })
+    fun oledTokensAndAgslShaderAreSelfContainedWithoutExternalAgentFiles() {
+        assertEquals(0xFF000000UL, HazyFxTokens.OledCanvasBlack.value shr 32)
+        assertTrue(AgslSpectrumShader.AGSL_SOURCE.contains("half4 main(float2 fragCoord)"))
+        assertEquals(10, defaultIso10Bands().size)
+    }
 
-        val energy = AgslSpectrumShader.computeNormalizedSpectrumEnergy(hotBins.toList())
-        assertTrue("Expected normalized energy > 0.90 for -2 dBFS bins, got $energy", energy > 0.90f)
+    @Test
+    fun bs2bStereoCrossfeedInjectsOppositeChannelLowFrequencyFeed() {
+        val frames = 64
+        val hardLeftStereo = FloatArray(frames * 2) { idx -> if (idx % 2 == 0) 0.5f else 0.0f }
+        val processed = NativeBiquadBridge.processBs2bCrossfeedStereo(
+            interleavedStereoPcm = hardLeftStereo,
+            profile = Bs2bCrossfeedProfile.CHU_MOY_700HZ_6_0DB,
+            sampleRate = 48000.0f
+        )
+        assertEquals(hardLeftStereo.size, processed.size)
+        val rightTailEnergy = (frames / 2 until frames).sumOf { f -> abs(processed[2 * f + 1].toDouble()) }
+        assertTrue("Expected non-zero right-channel crossfeed from hard-left input", rightTailEnergy > 0.05)
+    }
+
+    @Test
+    fun partitionedConvolverAppliesImpulseResponseWithWetDryMix() {
+        val impulse = FloatArray(16) { idx -> if (idx == 0) 1.0f else 0.0f }
+        val ir = ConvolverIrPreset.BINAURAL_CONCERT_HALL.taps.toFloatArray()
+        val convolved = NativeBiquadBridge.convolvePartitionedBlock(
+            monoPcmBlock = impulse,
+            impulseResponse = ir,
+            wetMix = 0.5f
+        )
+        assertEquals(16, convolved.size)
+        assertTrue(convolved[0] > 0.8f)
+        assertTrue(abs(convolved[1]) > 0.05f)
+    }
+
+    @Test
+    fun tier2ShizukuCaptureEngineFallsBackDeterministicallyAndProcessesStereoBlocks() {
+        val tier1 = Tier1DynamicsProcessingEngine(sampleRateHz = 48000, blockSizeSamples = 1024)
+        val tier2Unavailable = Tier2ShizukuCaptureEngine(tier1Fallback = tier1, shizukuBinderProbe = { false })
+        val fallbackTelemetry = tier2Unavailable.applyState(EqualizerState())
+        assertTrue(fallbackTelemetry.fallbackTriggered)
+        assertEquals(DspProcessingTier.TIER_1_DYNAMICS_PROCESSING, fallbackTelemetry.activeTier)
+
+        val tier2Ready = Tier2ShizukuCaptureEngine(tier1Fallback = tier1, shizukuBinderProbe = { true })
+        val readyTelemetry = tier2Ready.applyState(EqualizerState())
+        assertFalse(readyTelemetry.fallbackTriggered)
+        assertEquals(DspProcessingTier.TIER_2_SHIZUKU_CAPTURE, readyTelemetry.activeTier)
+        assertEquals(2, tier2Ready.buildShizukuProvisioningCommands().size)
+
+        val testStereo = FloatArray(32) { idx -> if (idx % 2 == 0) 0.4f else -0.2f }
+        val outStereo = tier2Ready.processCapturedStereoPcmBlock(testStereo, Tier2DspConfig())
+        assertEquals(32, outStereo.size)
     }
 }

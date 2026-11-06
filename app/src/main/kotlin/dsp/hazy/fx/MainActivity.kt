@@ -1,6 +1,5 @@
-// [v1.1.0-r9] feat(app): bind live SpectrumTelemetryState and visualizer toggle in MainActivity
 // SPDX-License-Identifier: GPL-3.0-only
-
+// HazyFX (dsp.hazy.fx) Main Activity Hosting OLED Equalizer UI & Foreground Service Binding [v1.2.0-r16]
 package dsp.hazy.fx
 
 import android.content.ComponentName
@@ -11,44 +10,36 @@ import android.os.Bundle
 import android.os.IBinder
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.lifecycle.lifecycleScope
-import dsp.hazy.fx.model.EqualizerState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dsp.hazy.fx.service.HazyFxForegroundService
 import dsp.hazy.fx.ui.EqualizerScreen
 import dsp.hazy.fx.ui.EqualizerViewModel
 import dsp.hazy.fx.ui.HazyFxTheme
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
     private val viewModel: EqualizerViewModel by viewModels()
     private var dspService: HazyFxForegroundService? = null
-    private var serviceBound = false
-    private var telemetryCollectionJob: Job? = null
+    private var serviceBound: Boolean = false
 
     private val connection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             val binder = service as? HazyFxForegroundService.LocalBinder ?: return
-            val boundService = binder.getService()
-            dspService = boundService
+            val s = binder.getService()
+            dspService = s
             serviceBound = true
-            boundService.updateEqualizerState(viewModel.uiState.value)
-
-            telemetryCollectionJob?.cancel()
-            telemetryCollectionJob = lifecycleScope.launch {
-                boundService.spectrumTelemetry.collect { telemetry ->
-                    viewModel.onServiceSpectrumTelemetry(telemetry)
-                }
+            s.setOnOutputRouteChangedListener { resolvedRoute ->
+                viewModel.onHardwareOutputRouteChanged(resolvedRoute)
             }
+            s.syncDspState(viewModel.state.value)
         }
 
         override fun onServiceDisconnected(name: ComponentName?) {
-            telemetryCollectionJob?.cancel()
-            telemetryCollectionJob = null
             dspService = null
             serviceBound = false
         }
@@ -56,62 +47,49 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
+        enableEdgeToEdge()
         val serviceIntent = Intent(this, HazyFxForegroundService::class.java)
-        startForegroundService(serviceIntent)
         bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE)
 
         setContent {
             HazyFxTheme {
-                val state by viewModel.uiState.collectAsState()
-                val curve by viewModel.magnitudeCurveDb.collectAsState()
-                val spectrum by viewModel.spectrumTelemetry.collectAsState()
+                val uiState by viewModel.state.collectAsStateWithLifecycle()
+
+                LaunchedEffect(uiState) {
+                    dspService?.syncDspState(uiState)
+                }
+
+                DisposableEffect(Unit) {
+                    onDispose {
+                        dspService?.spectrumEngine?.release()
+                    }
+                }
 
                 EqualizerScreen(
-                    state = state,
-                    magnitudeCurveDb = curve,
-                    spectrumTelemetry = spectrum,
-                    onToggleMaster = { enabled ->
-                        viewModel.setMasterEnabled(enabled)
-                        syncToService()
-                    },
-                    onToggleVisualizer = { enabled ->
-                        viewModel.setVisualizerEnabled(enabled)
-                        syncToService()
-                    },
-                    onSelectTier = { tier ->
-                        viewModel.selectProcessingTier(tier)
-                        syncToService()
-                    },
-                    onPreampChanged = { preamp ->
-                        viewModel.updatePreampDb(preamp)
-                        syncToService()
-                    },
-                    onBandGainChanged = { idx, gain ->
-                        viewModel.updateBandGain(idx, gain)
-                        syncToService()
-                    },
-                    onLimiterToggled = { enabled ->
-                        viewModel.updateLimiterEnabled(enabled)
-                        syncToService()
-                    },
-                    onSelectPresetIndex = { presetIdx ->
-                        EqualizerState.BUILTIN_PRESETS.getOrNull(presetIdx)?.let { preset ->
-                            viewModel.applyPreset(preset)
-                            syncToService()
-                        }
-                    }
+                    state = uiState,
+                    onToggleMaster = viewModel::setMasterEnabled,
+                    onSelectTier = viewModel::selectProcessingTier,
+                    onPreampChanged = viewModel::setPreampDb,
+                    onBandGainChanged = viewModel::updateBandGain,
+                    onToggleMbcEnabled = viewModel::setMbcEnabled,
+                    onToggleMbcUnityBypass = viewModel::setMbcUnityBypass,
+                    onSelectMbcPreset = viewModel::selectMbcPreset,
+                    onUpdateMbcBand = viewModel::updateMbcBand,
+                    onToggleAutoRoute = viewModel::setAutoRouteEnabled,
+                    onSelectOutputRoute = viewModel::onHardwareOutputRouteChanged,
+                    onSearchAutoEq = viewModel::updateAutoEqSearch,
+                    onApplyPreset = viewModel::applyPreset,
+                    onToggleBs2b = viewModel::setBs2bEnabled,
+                    onSelectBs2bProfile = viewModel::selectBs2bProfile,
+                    onToggleConvolver = viewModel::setConvolverEnabled,
+                    onSelectConvolverIr = viewModel::selectConvolverIrPreset,
+                    onConvolverWetMixChanged = viewModel::setConvolverWetMix
                 )
             }
         }
     }
 
-    private fun syncToService() {
-        dspService?.updateEqualizerState(viewModel.uiState.value)
-    }
-
     override fun onDestroy() {
-        telemetryCollectionJob?.cancel()
         if (serviceBound) {
             unbindService(connection)
             serviceBound = false

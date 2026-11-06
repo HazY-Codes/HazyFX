@@ -1,6 +1,5 @@
-// [v1.1.0-r9] build(app): configure SDK 36, NDK r30 (30.0.16248370), CMake 4.4.0 (C++23), Kotlin 2.4.21 compilerOptions, signingConfigs, and dynamic SemVer
 // SPDX-License-Identifier: GPL-3.0-only
-
+// HazyFX (dsp.hazy.fx) Application Module Build Script [v1.2.0-r16]
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -12,77 +11,100 @@ plugins {
 
 val versionPropsFile = rootProject.file("version.properties")
 val versionProps = Properties().apply {
-    if (versionPropsFile.isFile) {
+    if (versionPropsFile.exists()) {
         versionPropsFile.inputStream().use { load(it) }
     }
 }
-
-val semverMajor = versionProps.getProperty("VERSION_MAJOR", "1").toInt()
-val semverMinor = versionProps.getProperty("VERSION_MINOR", "1").toInt()
-val semverPatch = versionProps.getProperty("VERSION_PATCH", "0").toInt()
-val buildRevision = versionProps.getProperty("VERSION_REVISION", "9").toInt()
-val semverFull = versionProps.getProperty("VERSION_NAME", "v${semverMajor}.${semverMinor}.${semverPatch}-r${buildRevision}")
+val hazyVersionName = versionProps.getProperty("VERSION_NAME", "v1.2.0-r16")
+val hazyVersionCode = versionProps.getProperty("VERSION_CODE", "12").toIntOrNull() ?: 12
+val hazyRevision = versionProps.getProperty("VERSION_REVISION", "12").toIntOrNull() ?: 12
 
 android {
     namespace = "dsp.hazy.fx"
-    compileSdk = 36
-    ndkVersion = "30.0.16248370"
+    compileSdk = libs.versions.compileSdk.get().toInt()
+    ndkVersion = libs.versions.ndk.get()
 
     defaultConfig {
         applicationId = "dsp.hazy.fx"
-        minSdk = 31
-        targetSdk = 36
-        versionCode = buildRevision
-        versionName = semverFull
+        minSdk = libs.versions.minSdk.get().toInt()
+        targetSdk = libs.versions.targetSdk.get().toInt()
+        versionCode = hazyVersionCode
+        versionName = hazyVersionName
 
-        buildConfigField("String", "SEMVER_FULL", "\"$semverFull\"")
-        buildConfigField("int", "SEMVER_MAJOR", "$semverMajor")
-        buildConfigField("int", "SEMVER_MINOR", "$semverMinor")
-        buildConfigField("int", "SEMVER_PATCH", "$semverPatch")
-        buildConfigField("int", "BUILD_REVISION", "$buildRevision")
-
-        externalNativeBuild {
-            cmake {
-                cppFlags("-std=c++23 -O3 -ffast-math -Wall -Wextra")
-                arguments(
-                    "-DANDROID_STL=c++_shared",
-                    "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
-                    "-DHAZYFX_VERSION_STRING=\"$semverFull\"",
-                    "-DHAZYFX_REVISION=$buildRevision"
-                )
-            }
-        }
+        buildConfigField("String", "HAZYFX_SEMVER", "\"$hazyVersionName\"")
+        buildConfigField("int", "HAZYFX_REVISION", "$hazyRevision")
 
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")
+        }
+
+        externalNativeBuild {
+            cmake {
+                arguments += listOf(
+                    "-DANDROID_STL=c++_shared",
+                    "-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON",
+                    "-DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+                    "-DHAZYFX_VERSION_STRING=\"$hazyVersionName\"",
+                    "-DHAZYFX_REVISION=$hazyRevision"
+                )
+            }
         }
     }
 
     signingConfigs {
         getByName("debug") {
-            val debugKeystore = file("debug.keystore")
-            if (debugKeystore.exists()) {
-                storeFile = debugKeystore
+            val ks = file("debug.keystore")
+            if (ks.exists()) {
+                storeFile = ks
                 storePassword = "android"
                 keyAlias = "androiddebugkey"
                 keyPassword = "android"
             }
         }
         create("release") {
-            val releaseKeystore = file("release.keystore")
-            val debugKeystore = file("debug.keystore")
-            if (releaseKeystore.exists()) {
-                storeFile = releaseKeystore
-                storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "android"
-                keyAlias = System.getenv("KEY_ALIAS") ?: "androiddebugkey"
-                keyPassword = System.getenv("KEY_PASSWORD") ?: "android"
-            } else if (debugKeystore.exists()) {
-                storeFile = debugKeystore
-                storePassword = "android"
-                keyAlias = "androiddebugkey"
-                keyPassword = "android"
-            }
+            val relKs = file("release.keystore")
+            val dbgKs = file("debug.keystore")
+            storeFile = if (relKs.exists()) relKs else dbgKs
+            storePassword = System.getenv("KEYSTORE_PASSWORD") ?: "android"
+            keyAlias = System.getenv("KEY_ALIAS") ?: "androiddebugkey"
+            keyPassword = System.getenv("KEY_PASSWORD") ?: "android"
         }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = false
+        }
+        release {
+            signingConfig = signingConfigs.getByName("release")
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+        }
+    }
+
+    compileOptions {
+        val bytecodeVersion = JavaVersion.toVersion(libs.versions.jvmTarget.get())
+        sourceCompatibility = bytecodeVersion
+        targetCompatibility = bytecodeVersion
+    }
+
+    kotlin {
+        jvmToolchain(libs.versions.jdk.get().toInt())
+        compilerOptions {
+            jvmTarget.set(JvmTarget.fromTarget(libs.versions.jvmTarget.get()))
+            freeCompilerArgs.add("-Xjdk-release=${libs.versions.jvmTarget.get()}")
+        }
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+        aidl = false
     }
 
     sourceSets {
@@ -94,55 +116,27 @@ android {
         }
     }
 
-    buildTypes {
-        debug {
-            isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("debug")
-        }
-        release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(
-                getDefaultProguardFile("proguard-android-optimize.txt"),
-                "proguard-rules.pro"
-            )
-            signingConfig = signingConfigs.getByName("release")
-        }
-    }
-
-    buildFeatures {
-        compose = true
-        aidl = false
-        buildConfig = true
-    }
-
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
-            version = "4.4.0"
+            version = libs.versions.cmake.get()
         }
     }
 
-    compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_21
-        targetCompatibility = JavaVersion.VERSION_21
-    }
-
-    kotlin {
-        compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_21)
+    packaging {
+        jniLibs {
+            useLegacyPackaging = false
         }
-    }
-
-    dependenciesInfo {
-        includeInApk = false
-        includeInBundle = false
+        resources {
+            excludes += "/META-INF/{AL2.0,LGPL2.1}"
+        }
     }
 }
 
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
     implementation(platform(libs.androidx.compose.bom))
@@ -151,7 +145,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
     implementation(libs.kotlinx.coroutines.android)
-    implementation(libs.rikka.shizuku.api)
-    implementation(libs.rikka.shizuku.provider)
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
     testImplementation(libs.junit)
 }

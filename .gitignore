@@ -1,15 +1,27 @@
-# [v1.1.0-r9] build(git): HazyFX Gradle, NDK, CMake, and Android Studio ignore rules
-.gradle/
-build/
-app/build/
-.cxx/
-app/.cxx/
-.externalNativeBuild/
-local.properties
+# SPDX-License-Identifier: GPL-3.0-only
+# HazyFX (dsp.hazy.fx) Git Ignore Rules [v1.2.0-r16]
 *.iml
-.idea/
+.gradle/
+/local.properties
+/.idea/
+.DS_Store
+/build/
+/app/build/
+/app/.cxx/
+/captures/
+.externalNativeBuild/
+.cxx/
 *.apk
 *.aab
-*.keystore
-*.jks
-COMMIT_MESSAGE.txt
+*.ap_
+*.dex
+
+# Personal Local Agent Directory (Preserved on Disk, Ignored by Git & Release Builds)
+/agents/
+
+# CI/CD Required Negations
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+!gradle/gradle-daemon-jvm.properties
+!app/debug.keystore
+!.githooks/**

@@ -1,6 +1,9 @@
-# [v1.1.0-r9] build(proguard): keep JNI NativeBiquadBridge symbols and Shizuku binder classes
 # SPDX-License-Identifier: GPL-3.0-only
--keepclasseswithmembernames class dsp.hazy.fx.dsp.NativeBiquadBridge {
+# HazyFX (dsp.hazy.fx) R8 & ProGuard Rules [v1.2.0-r16]
+-keepclasseswithmembernames class * {
     native <methods>;
 }
+-keep class dsp.hazy.fx.dsp.NativeBiquadBridge { *; }
+-keep class dsp.hazy.fx.model.** { *; }
 -keep class rikka.shizuku.** { *; }
+-dontwarn rikka.shizuku.**

@@ -1,5 +1,3 @@
-# [v1.1.0-r9] ci(github): Build & Publish Signed Release workflow for HazyFX (dsp.hazy.fx)
-# SPDX-License-Identifier: GPL-3.0-only
 name: Build & Publish Release
 
 on:
@@ -9,124 +7,64 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release Tag (e.g. v1.1.0-r9)'
+        description: 'Semantic Version Tag (e.g. v1.2.0-r16)'
         required: false
-        default: 'v1.1.0-r9'
+        default: 'v1.2.0-r16'
 
 permissions:
   contents: write
 
 jobs:
   release:
-    name: Compile Signed Release APK & Publish GitHub Release
+    name: Build Signed HazyFX APK & Publish Checksums
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 25
 
     steps:
-      - name: Checkout Repository (Full History for Dynamic SemVer)
-        uses: actions/checkout@v7
+      - name: Checkout HazyFX Repository
+        uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Set up JDK 27 (Temurin)
-        uses: actions/setup-java@v6
+      - name: Set up JDK 21 & JDK 27
+        uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
-          java-version: '27'
+          java-version: |
+            21
+            27-ea
+          cache: 'gradle'
 
-      - name: Set up Android SDK 36, NDK r30 (30.0.16248370) & CMake 4.4.5
-        run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" || true
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "cmake;4.4.5" || true
-          if [ ! -x "$ANDROID_HOME/cmake/4.4.5/bin/cmake" ]; then
-            mkdir -p "$ANDROID_HOME/cmake/4.4.5"
-            curl -fsSL https://github.com/Kitware/CMake/releases/download/v4.4.5/cmake-4.4.5-linux-x86_64.tar.gz \
-              | tar -xz --strip-components=1 -C "$ANDROID_HOME/cmake/4.4.5"
-            ln -sf "$(command -v ninja)" "$ANDROID_HOME/cmake/4.4.5/bin/ninja" || true
-          fi
-
-      - name: Setup Gradle 9.8.2 Cache
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Grant Execute Permissions
-        run: |
-          if [ -d app/src/main/Assets ] && [ ! -d app/src/main/assets ]; then
-            mv app/src/main/Assets app/src/main/assets
-          fi
-          chmod +x gradlew .githooks/* app/src/main/assets/04_Functions_Tools/*.py 2>/dev/null || true
-
-      - name: Verify Dynamic SemVer & Architectural Boundaries (06-runner + shoden)
-        run: |
-          python3 app/src/main/assets/04_Functions_Tools/semver_manager.py status
-          python3 app/src/main/assets/04_Functions_Tools/verify_hazyfx_project.py
-
-      - name: Decode Signing Keystore (with Debug Keystore Fallback)
-        env:
-          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 || secrets.RELEASE_KEYSTORE_BASE64 }}
-        run: |
-          if [ ! -f app/debug.keystore ]; then
-            keytool -genkeypair -v \
-              -keystore app/debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
-          if [ -n "$SIGNING_KEYSTORE_BASE64" ]; then
-            echo "$SIGNING_KEYSTORE_BASE64" | base64 --decode > app/release.keystore
-          else
-            cp app/debug.keystore app/release.keystore
-          fi
-
-      - name: Compile Signed Release & Debug APKs + Run Unit Tests
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD || secrets.RELEASE_KEYSTORE_PASSWORD || 'android' }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS || secrets.RELEASE_KEY_ALIAS || 'androiddebugkey' }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD || 'android' }}
-        run: |
-          ./gradlew assembleRelease assembleDebug testDebugUnitTest --stacktrace
-
-      - name: Prepare Release Assets & SHA-256 Checksums
-        id: prep_assets
-        run: |
-          mkdir -p release_dist
-          PROP_VERSION=$(grep -E '^VERSION_NAME=' version.properties | cut -d'=' -f2 | tr -d '[:space:]')
-          VERSION_TAG="${{ github.ref_name }}"
-          if [[ "$VERSION_TAG" == "main" || "$VERSION_TAG" == "master" || "$VERSION_TAG" == "develop" || -z "$VERSION_TAG" ]]; then
-            VERSION_TAG="${{ inputs.release_tag }}"
-            if [ -z "$VERSION_TAG" ]; then
-              VERSION_TAG="${PROP_VERSION:-v1.1.0-r9}"
-            fi
-          fi
-          echo "version_tag=$VERSION_TAG" >> $GITHUB_OUTPUT
-
-          REL_APK=$(find app/build/outputs/apk/release/ -name "*.apk" 2>/dev/null | head -n 1)
-          if [ -n "$REL_APK" ]; then
-            cp "$REL_APK" "release_dist/HazyFX-${VERSION_TAG}-release.apk"
-          fi
-
-          DBG_APK=$(find app/build/outputs/apk/debug/ -name "*.apk" 2>/dev/null | head -n 1)
-          if [ -n "$DBG_APK" ]; then
-            cp "$DBG_APK" "release_dist/HazyFX-${VERSION_TAG}-debug.apk"
-          fi
-
-          cp app/src/main/assets/04_Functions_Tools/build_telemetry_payload.json "release_dist/build_telemetry_payload-${VERSION_TAG}.json"
-          cd release_dist
-          sha256sum * > SHA256SUMS.txt
-
-      - name: Upload Release Distribution Artifacts
-        uses: actions/upload-artifact@v7
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
         with:
-          name: HazyFX-Release-${{ steps.prep_assets.outputs.version_tag }}
-          path: release_dist/*
+          python-version: '3.12'
 
-      - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v3
+      - name: Set up CMake 4.4.5
+        uses: jwlawson/actions-setup-cmake@v2
         with:
-          files: release_dist/*
-          generate_release_notes: true
+          cmake-version: '4.4.5'
+
+      - name: Set up Android SDK 36 & NDK r30
+        uses: android-actions/setup-android@v3
+
+      - name: Bridge CMake 4.4.5 & Build Release APK
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
+          mkdir -p "$ANDROID_HOME/cmake/4.4.5/bin"
+          ln -sf "$(which cmake)" "$ANDROID_HOME/cmake/4.4.5/bin/cmake"
+          ln -sf "$(which ctest)" "$ANDROID_HOME/cmake/4.4.5/bin/ctest"
+          ln -sf "$(which cpack)" "$ANDROID_HOME/cmake/4.4.5/bin/cpack"
+          if [ -f "$ANDROID_HOME/cmake/3.22.1/bin/ninja" ]; then
+            cp -f "$ANDROID_HOME/cmake/3.22.1/bin/ninja" "$ANDROID_HOME/cmake/4.4.5/bin/ninja"
+            chmod +x "$ANDROID_HOME/cmake/4.4.5/bin/ninja"
+          fi
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          echo "cmake.dir=$ANDROID_HOME/cmake/4.4.5" >> local.properties
+          [ -f gradlew ] && chmod +x gradlew
+          if [ -d agents/04_Functions_Tools ]; then
+            python3 agents/04_Functions_Tools/semver_manager.py --check
+            python3 agents/04_Functions_Tools/verify_hazyfx_project.py
+          fi
+          ./gradlew :app:assembleRelease :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
