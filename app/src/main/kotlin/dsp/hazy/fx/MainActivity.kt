@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Main Activity Hosting OLED Equalizer UI & Foreground Service Binding [v1.1.0-r12]
+// HazyFX (dsp.hazy.fx) Main Activity Hosting OLED Equalizer UI & Foreground Service Binding [v1.2.0-r13]
 package dsp.hazy.fx
 
 import android.content.ComponentName
@@ -78,7 +78,12 @@ class MainActivity : ComponentActivity() {
                     onToggleAutoRoute = viewModel::setAutoRouteEnabled,
                     onSelectOutputRoute = viewModel::onHardwareOutputRouteChanged,
                     onSearchAutoEq = viewModel::updateAutoEqSearch,
-                    onApplyPreset = viewModel::applyPreset
+                    onApplyPreset = viewModel::applyPreset,
+                    onToggleBs2b = viewModel::setBs2bEnabled,
+                    onSelectBs2bProfile = viewModel::selectBs2bProfile,
+                    onToggleConvolver = viewModel::setConvolverEnabled,
+                    onSelectConvolverIr = viewModel::selectConvolverIrPreset,
+                    onConvolverWetMixChanged = viewModel::setConvolverWetMix
                 )
             }
         }

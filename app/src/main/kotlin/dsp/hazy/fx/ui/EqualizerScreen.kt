@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Pure OLED Material 3 DAW Equalizer, AGSL Visualizer, MBC & AutoEQ Browser Screen [v1.1.0-r12]
+// HazyFX (dsp.hazy.fx) Pure OLED Material 3 DAW Equalizer, AGSL Visualizer, MBC, AutoEQ & Tier 2 BS2B/Convolver Screen [v1.2.0-r13]
 package dsp.hazy.fx.ui
 
 import androidx.compose.foundation.BorderStroke
@@ -32,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import dsp.hazy.fx.model.AudioOutputRouteType
 import dsp.hazy.fx.model.AutoEqCategory
 import dsp.hazy.fx.model.AutoEqPresetRepository
+import dsp.hazy.fx.model.Bs2bCrossfeedProfile
+import dsp.hazy.fx.model.ConvolverIrPreset
 import dsp.hazy.fx.model.DspProcessingTier
 import dsp.hazy.fx.model.EqPreset
 import dsp.hazy.fx.model.EqualizerState
@@ -53,6 +55,11 @@ fun EqualizerScreen(
     onSelectOutputRoute: (ResolvedOutputRoute) -> Unit,
     onSearchAutoEq: (String, AutoEqCategory) -> Unit,
     onApplyPreset: (EqPreset, Boolean) -> Unit,
+    onToggleBs2b: (Boolean) -> Unit = {},
+    onSelectBs2bProfile: (Bs2bCrossfeedProfile) -> Unit = {},
+    onToggleConvolver: (Boolean) -> Unit = {},
+    onSelectConvolverIr: (ConvolverIrPreset) -> Unit = {},
+    onConvolverWetMixChanged: (Float) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -177,6 +184,84 @@ fun EqualizerScreen(
                         path = path,
                         color = HazyFxTokens.PrimaryCyanElectric,
                         style = Stroke(width = 4.0f)
+                    )
+                }
+            }
+        }
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = HazyFxTokens.SurfaceElevated,
+            border = BorderStroke(1.dp, HazyFxTokens.SurfaceCardBorder),
+            shape = MaterialTheme.shapes.medium
+        ) {
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column {
+                        Text(
+                            text = "Tier 2 Shizuku DSP: BS2B Crossfeed & C++23 FFT Convolver",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = HazyFxTokens.PrimaryCyanElectric
+                        )
+                        Text(
+                            text = "${state.tier2Config.bs2bProfile.label} | ${state.tier2Config.convolverIrPreset.label}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = HazyFxTokens.TextSecondaryMuted
+                        )
+                    }
+                    Switch(
+                        checked = state.tier2Config.bs2bEnabled,
+                        onCheckedChange = onToggleBs2b
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Bs2bCrossfeedProfile.entries.forEach { profile ->
+                        FilterChip(
+                            selected = state.tier2Config.bs2bProfile == profile,
+                            onClick = { onSelectBs2bProfile(profile) },
+                            label = { Text(profile.label) }
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Partitioned FFT Convolver Wet Mix: ${(state.tier2Config.convolverWetMix * 100).toInt()}%",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = HazyFxTokens.SpectrumPeakMint
+                    )
+                    Switch(
+                        checked = state.tier2Config.convolverEnabled,
+                        onCheckedChange = onToggleConvolver
+                    )
+                }
+
+                Slider(
+                    value = state.tier2Config.convolverWetMix,
+                    onValueChange = onConvolverWetMixChanged,
+                    valueRange = 0.0f..1.0f
+                )
+
+                ConvolverIrPreset.entries.forEach { irPreset ->
+                    FilterChip(
+                        selected = state.tier2Config.convolverIrPreset == irPreset,
+                        onClick = { onSelectConvolverIr(irPreset) },
+                        label = { Text(irPreset.label) }
                     )
                 }
             }

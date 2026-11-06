@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Domain Models: 6-Topology RBJ Biquad, 10-Band MBC & Per-Device Routing [v1.1.0-r12]
+// HazyFX (dsp.hazy.fx) Domain Models: 6-Topology RBJ Biquad, 10-Band MBC, Per-Device Routing & Tier 2 BS2B/Convolver [v1.2.0-r13]
 package dsp.hazy.fx.model
 
 enum class DspProcessingTier(val title: String, val badge: String) {
@@ -22,6 +22,33 @@ enum class BiquadFilterType(val id: Int, val apoCode: String, val displayName: S
             entries.firstOrNull { it.apoCode.equals(code.trim(), ignoreCase = true) } ?: PEAKING
     }
 }
+
+enum class Bs2bCrossfeedProfile(val id: Int, val label: String, val cutFreqHz: Float, val feedLevelDb: Float) {
+    DEFAULT_700HZ_4_5DB(0, "Default (700 Hz / 4.5 dB)", 700.0f, 4.5f),
+    CHU_MOY_700HZ_6_0DB(1, "Chu Moy (700 Hz / 6.0 dB)", 700.0f, 6.0f),
+    JAN_MEIER_650HZ_9_5DB(2, "Jan Meier (650 Hz / 9.5 dB)", 650.0f, 9.5f);
+
+    companion object {
+        fun fromId(id: Int): Bs2bCrossfeedProfile = entries.firstOrNull { it.id == id } ?: DEFAULT_700HZ_4_5DB
+    }
+}
+
+enum class ConvolverIrPreset(val label: String, val taps: List<Float>) {
+    STUDIO_NEARFIELD_FLAT("Studio Nearfield Reference (.irs)", listOf(1.0f, 0.08f, -0.03f, 0.015f, 0.0f, 0.0f, 0.0f, 0.0f)),
+    BINAURAL_CONCERT_HALL("Binaural Concert Hall (.wav)", listOf(0.82f, 0.24f, 0.14f, -0.08f, 0.06f, 0.04f, -0.02f, 0.01f)),
+    WARM_TUBE_STAGE("Warm Harmonic Tube Stage (.irs)", listOf(0.92f, 0.18f, -0.06f, 0.03f, -0.01f, 0.0f, 0.0f, 0.0f)),
+    CUSTOM_WAV_IRS("User Loaded Impulse (.wav / .irs)", listOf(1.0f, 0.12f, 0.05f, -0.02f, 0.01f, 0.0f, 0.0f, 0.0f))
+}
+
+data class Tier2DspConfig(
+    val bs2bEnabled: Boolean = true,
+    val bs2bProfile: Bs2bCrossfeedProfile = Bs2bCrossfeedProfile.DEFAULT_700HZ_4_5DB,
+    val convolverEnabled: Boolean = true,
+    val convolverIrPreset: ConvolverIrPreset = ConvolverIrPreset.STUDIO_NEARFIELD_FLAT,
+    val convolverWetMix: Float = 0.35f,
+    val shizukuProjectMediaGranted: Boolean = false,
+    val blockSizeFrames: Int = 1024
+)
 
 enum class AudioOutputRouteType(val displayName: String, val priority: Int) {
     USB_DAC("USB-C DAC / Interface", 5),
@@ -107,12 +134,13 @@ data class EqPreset(
 )
 
 data class EqualizerState(
-    val semanticVersion: String = "v1.1.0-r12",
+    val semanticVersion: String = "v1.2.0-r13",
     val activeTier: DspProcessingTier = DspProcessingTier.TIER_1_DYNAMICS_PROCESSING,
     val masterEnabled: Boolean = true,
     val preampDb: Float = 0.0f,
     val bands: List<EqBand> = defaultIso10Bands(),
     val mbcConfig: MbcConfig = MbcConfig(),
+    val tier2Config: Tier2DspConfig = Tier2DspConfig(),
     val limiter: LimiterConfig = LimiterConfig(),
     val activePresetName: String = "Flat Studio Reference",
     val activeOutputRoute: AudioOutputRouteType = AudioOutputRouteType.BUILTIN_SPEAKER,

@@ -1,22 +1,31 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# HazyFX (dsp.hazy.fx) CMake 4.4.5 Native C++23 Build Configuration [v1.1.0-r12]
+# HazyFX (dsp.hazy.fx) Native C++23 RBJ Biquad, FFT Telemetry, BS2B Crossfeed & Convolver [v1.2.0-r13]
+
 cmake_minimum_required(VERSION 4.4.5)
 
-cmake_policy(SET CMP0212 NEW)
-cmake_policy(SET CMP0157 NEW)
-cmake_policy(SET CMP0195 NEW)
-cmake_policy(SET CMP0215 NEW)
+if(POLICY CMP0212)
+    cmake_policy(SET CMP0212 NEW)
+endif()
+if(POLICY CMP0157)
+    cmake_policy(SET CMP0157 NEW)
+endif()
+if(POLICY CMP0195)
+    cmake_policy(SET CMP0195 NEW)
+endif()
+if(POLICY CMP0215)
+    cmake_policy(SET CMP0215 NEW)
+endif()
 
-project(hazyfx_dsp VERSION 1.1.0 LANGUAGES C CXX)
+project(hazyfx_dsp VERSION 1.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 if(NOT DEFINED HAZYFX_VERSION_STRING)
-    set(HAZYFX_VERSION_STRING "v1.1.0-r12")
+    set(HAZYFX_VERSION_STRING "v1.2.0-r13")
 endif()
 if(NOT DEFINED HAZYFX_REVISION)
-    set(HAZYFX_REVISION 12)
+    set(HAZYFX_REVISION 13)
 endif()
 
 add_library(hazyfx_dsp SHARED
@@ -43,12 +52,7 @@ target_link_options(hazyfx_dsp PRIVATE
     "-Wl,-z,max-page-size=16384"
 )
 
-find_library(LOG_LIB log REQUIRED)
-find_library(AAUDIO_LIB aaudio REQUIRED)
-find_library(ANDROID_LIB android REQUIRED)
-
 target_link_libraries(hazyfx_dsp PRIVATE
-    ${LOG_LIB}
-    ${AAUDIO_LIB}
-    ${ANDROID_LIB}
+    log
+    android
 )

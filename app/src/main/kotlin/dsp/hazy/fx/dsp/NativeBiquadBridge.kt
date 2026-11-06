@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Native C++23 JNI Bridge & Pure-Kotlin 6-Topology RBJ Fallback [v1.1.0-r12]
+// HazyFX (dsp.hazy.fx) Native C++23 JNI Bridge & Pure-Kotlin 6-Topology RBJ, BS2B & Convolver Fallback [v1.2.0-r13]
 package dsp.hazy.fx.dsp
 
 import dsp.hazy.fx.model.BiquadFilterType
+import dsp.hazy.fx.model.Bs2bCrossfeedProfile
 import dsp.hazy.fx.model.EqBand
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.max
@@ -49,11 +51,25 @@ object NativeBiquadBridge {
         outBinCount: Int
     ): FloatArray?
 
+    @JvmStatic
+    private external fun nativeProcessBs2bCrossfeedStereo(
+        interleavedStereoPcm: FloatArray,
+        profileId: Int,
+        sampleRate: Float
+    ): FloatArray?
+
+    @JvmStatic
+    private external fun nativeConvolvePartitionedBlock(
+        monoPcmBlock: FloatArray,
+        impulseResponse: FloatArray,
+        wetMix: Float
+    ): FloatArray?
+
     fun getEngineVersion(): String {
         if (nativeLoaded) {
             runCatching { nativeGetEngineVersion() }.getOrNull()?.let { return it }
         }
-        return "v1.1.0-r12"
+        return "v1.2.0-r13"
     }
 
     fun computeFrequencyResponseCurveDb(
@@ -236,5 +252,86 @@ object NativeBiquadBridge {
             val db = if (maxMag > 1e-6) 20.0 * log10(maxMag) else -90.0
             db.coerceIn(-90.0, 0.0).toFloat()
         }
+    }
+
+    fun processBs2bCrossfeedStereo(
+        interleavedStereoPcm: FloatArray,
+        profile: Bs2bCrossfeedProfile = Bs2bCrossfeedProfile.DEFAULT_700HZ_4_5DB,
+        sampleRate: Float = 48000.0f
+    ): FloatArray {
+        if (interleavedStereoPcm.size < 2) return interleavedStereoPcm.copyOf()
+        if (nativeLoaded) {
+            runCatching {
+                nativeProcessBs2bCrossfeedStereo(interleavedStereoPcm, profile.id, sampleRate)
+            }.getOrNull()?.let { return it }
+        }
+
+        val safeSr = sampleRate.toDouble().coerceIn(8000.0, 384000.0)
+        val cutFreqHz = profile.cutFreqHz.toDouble()
+        val feedLevelDb = profile.feedLevelDb.toDouble()
+        val g = 10.0.pow(-feedLevelDb / 20.0)
+        val x = exp(-2.0 * PI * cutFreqHz / safeSr)
+        val loB0 = g * (1.0 - x)
+        val loA1 = x
+        val gDirect = 1.0 - g * 0.35
+        val hiB0 = 1.0
+        val hiB1 = -x * gDirect
+        val hiA1 = x
+
+        val out = FloatArray(interleavedStereoPcm.size)
+        val frameCount = interleavedStereoPcm.size / 2
+        var loStateL = 0.0
+        var loStateR = 0.0
+        var hiPrevInL = 0.0
+        var hiPrevInR = 0.0
+        var hiStateL = 0.0
+        var hiStateR = 0.0
+
+        for (i in 0 until frameCount) {
+            val inL = interleavedStereoPcm[2 * i].toDouble()
+            val inR = interleavedStereoPcm[2 * i + 1].toDouble()
+
+            loStateL = loB0 * inL + loA1 * loStateL
+            loStateR = loB0 * inR + loA1 * loStateR
+
+            hiStateL = hiB0 * inL + hiB1 * hiPrevInL + hiA1 * hiStateL * 0.15
+            hiStateR = hiB0 * inR + hiB1 * hiPrevInR + hiA1 * hiStateR * 0.15
+            hiPrevInL = inL
+            hiPrevInR = inR
+
+            out[2 * i] = (hiStateL + loStateR).coerceIn(-1.0, 1.0).toFloat()
+            out[2 * i + 1] = (hiStateR + loStateL).coerceIn(-1.0, 1.0).toFloat()
+        }
+        return out
+    }
+
+    fun convolvePartitionedBlock(
+        monoPcmBlock: FloatArray,
+        impulseResponse: FloatArray,
+        wetMix: Float = 0.35f
+    ): FloatArray {
+        if (monoPcmBlock.isEmpty() || impulseResponse.isEmpty()) return monoPcmBlock.copyOf()
+        if (nativeLoaded) {
+            runCatching {
+                nativeConvolvePartitionedBlock(monoPcmBlock, impulseResponse, wetMix)
+            }.getOrNull()?.let { return it }
+        }
+
+        val safeWet = wetMix.toDouble().coerceIn(0.0, 1.0)
+        val dryMix = 1.0 - safeWet
+        val sigLen = monoPcmBlock.size
+        val irLen = min(impulseResponse.size, 1024)
+        val out = FloatArray(sigLen)
+
+        for (n in 0 until sigLen) {
+            var wetAcc = 0.0
+            val maxK = min(n, irLen - 1)
+            for (k in 0..maxK) {
+                wetAcc += monoPcmBlock[n - k].toDouble() * impulseResponse[k].toDouble()
+            }
+            val mixed = dryMix * monoPcmBlock[n].toDouble() + safeWet * wetAcc
+            out[n] = mixed.coerceIn(-1.0, 1.0).toFloat()
+        }
+        return out
     }
 }

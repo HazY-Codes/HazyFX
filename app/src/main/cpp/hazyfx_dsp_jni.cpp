@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Native C++23 6-Topology RBJ Biquad & 64-Bin FFT Engine [v1.1.0-r12]
+// HazyFX (dsp.hazy.fx) Native C++23 6-Topology RBJ Biquad, 64-Bin FFT, BS2B Crossfeed & FFT Convolver [v1.2.0-r13]
 
 #if __has_include(<jni.h>)
 #include <jni.h>
@@ -25,8 +25,11 @@ using jbyte = signed char;
 #include <numbers>
 #include <vector>
 
+#include "hazyfx_crossfeed.cpp"
+#include "hazyfx_convolver.cpp"
+
 #ifndef HAZYFX_VERSION_STRING
-#define HAZYFX_VERSION_STRING "v1.1.0-r12"
+#define HAZYFX_VERSION_STRING "v1.2.0-r13"
 #endif
 
 namespace dsp::hazy::fx {
@@ -77,7 +80,7 @@ constexpr BiquadCoeffs makeRbjBiquad(
             const double twoSqrtAAlpha = 2.0 * std::sqrt(A) * alpha;
             b0 = A * ((A + 1.0) + (A - 1.0) * cs + twoSqrtAAlpha);
             b1 = -2.0 * A * ((A - 1.0) + (A + 1.0) * cs);
-            b2 = A * ((A + 1.0) + (A - 1.0) * cs - twoSqrtAAlpha);
+            b2 = A * ((A + 1.0) - (A - 1.0) * cs - twoSqrtAAlpha);
             a0 = (A + 1.0) - (A - 1.0) * cs + twoSqrtAAlpha;
             a1 = 2.0 * ((A - 1.0) - (A + 1.0) * cs);
             a2 = (A + 1.0) - (A - 1.0) * cs - twoSqrtAAlpha;
@@ -285,6 +288,77 @@ Java_dsp_hazy_fx_dsp_NativeBiquadBridge_nativeDecimateFftLogBins(
     }
 
     env->SetFloatArrayRegion(outArray, 0, safeBins, bins.data());
+    return outArray;
+}
+
+JNIEXPORT jfloatArray JNICALL
+Java_dsp_hazy_fx_dsp_NativeBiquadBridge_nativeProcessBs2bCrossfeedStereo(
+    JNIEnv* env,
+    jobject /* thiz */,
+    jfloatArray interleavedStereoPcm,
+    jint profileId,
+    jfloat sampleRate
+) {
+    if (env == nullptr || interleavedStereoPcm == nullptr) return nullptr;
+    const jsize len = env->GetArrayLength(interleavedStereoPcm);
+    if (len < 2) return nullptr;
+    const jsize frameCount = len / 2;
+
+    jfloatArray outArray = env->NewFloatArray(len);
+    if (outArray == nullptr) return nullptr;
+
+    jfloat* inPtr = env->GetFloatArrayElements(interleavedStereoPcm, nullptr);
+    std::vector<jfloat> outBuf(static_cast<std::size_t>(len), 0.0f);
+    if (inPtr != nullptr) {
+        dsp::hazy::fx::processBs2bStereoInterleaved(
+            inPtr,
+            outBuf.data(),
+            static_cast<std::size_t>(frameCount),
+            static_cast<int>(profileId),
+            static_cast<double>(sampleRate)
+        );
+        env->ReleaseFloatArrayElements(interleavedStereoPcm, inPtr, JNI_ABORT);
+    }
+
+    env->SetFloatArrayRegion(outArray, 0, len, outBuf.data());
+    return outArray;
+}
+
+JNIEXPORT jfloatArray JNICALL
+Java_dsp_hazy_fx_dsp_NativeBiquadBridge_nativeConvolvePartitionedBlock(
+    JNIEnv* env,
+    jobject /* thiz */,
+    jfloatArray monoPcmBlock,
+    jfloatArray impulseResponse,
+    jfloat wetMix
+) {
+    if (env == nullptr || monoPcmBlock == nullptr || impulseResponse == nullptr) return nullptr;
+    const jsize sigLen = env->GetArrayLength(monoPcmBlock);
+    const jsize irLen = env->GetArrayLength(impulseResponse);
+    if (sigLen <= 0 || irLen <= 0) return nullptr;
+
+    jfloatArray outArray = env->NewFloatArray(sigLen);
+    if (outArray == nullptr) return nullptr;
+
+    jfloat* sigPtr = env->GetFloatArrayElements(monoPcmBlock, nullptr);
+    jfloat* irPtr = env->GetFloatArrayElements(impulseResponse, nullptr);
+    std::vector<jfloat> outBuf(static_cast<std::size_t>(sigLen), 0.0f);
+
+    if (sigPtr != nullptr && irPtr != nullptr) {
+        dsp::hazy::fx::convolvePartitionedMonoBlock(
+            sigPtr,
+            static_cast<std::size_t>(sigLen),
+            irPtr,
+            static_cast<std::size_t>(irLen),
+            wetMix,
+            outBuf.data()
+        );
+    }
+
+    if (sigPtr != nullptr) env->ReleaseFloatArrayElements(monoPcmBlock, sigPtr, JNI_ABORT);
+    if (irPtr != nullptr) env->ReleaseFloatArrayElements(impulseResponse, irPtr, JNI_ABORT);
+
+    env->SetFloatArrayRegion(outArray, 0, sigLen, outBuf.data());
     return outArray;
 }
 

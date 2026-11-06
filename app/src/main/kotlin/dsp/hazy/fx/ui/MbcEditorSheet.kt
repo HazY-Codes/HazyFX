@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Interactive 10-Band Multiband Compressor (MBC) DAW Control Card [v1.1.0-r12]
+// HazyFX (dsp.hazy.fx) Interactive 10-Band Multiband Compressor (MBC) DAW Control Card [v1.2.0-r13]
 package dsp.hazy.fx.ui
 
 import androidx.compose.foundation.BorderStroke

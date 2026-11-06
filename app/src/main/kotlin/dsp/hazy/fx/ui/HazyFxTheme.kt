@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) WCAG 2.2 AA Pure OLED Black Material 3 Theme & Asset Token Loader [v1.1.0-r12]
+// HazyFX (dsp.hazy.fx) WCAG 2.2 AA Pure OLED Black Material 3 Theme & Asset Token Loader [v1.2.0-r13]
 package dsp.hazy.fx.ui
 
 import android.content.Context

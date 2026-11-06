@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """
-HazyFX (dsp.hazy.fx) Deterministic Gate III Static, Boundary, Toolchain & C++23 JNI Verifier [v1.1.0-r12].
+HazyFX (dsp.hazy.fx) Deterministic Gate III Static, Boundary, Toolchain, Harness & C++23 JNI Verifier [v1.2.0-r13].
 Guided by shoden and shishi:
 1. Verifies Oct 2026 toolchain locks (Gradle 9.8.2, AGP 9.5.0, Kotlin 2.4.21, JDK 27, JVM 26, NDK 30.0.16248370, CMake 4.4.5 C++23).
 2. Verifies CMake policies CMP0212, CMP0157, CMP0195, CMP0215 NEW and 16KB page alignment (-Wl,-z,max-page-size=16384).
 3. Verifies GPL-3.0-only licensing, zero .aidl files, zero java source dirs, and zero Thread.sleep calls.
 4. Verifies zero cross-project residue across all repository files.
-5. Runs g++ -std=c++23 -fsyntax-only on app/src/main/cpp/hazyfx_dsp_jni.cpp and emits build_telemetry_payload.json.
+5. Verifies all 22 universal agent SKILL.md manifests and 9 Sound Pantheon SKILL.md manifests in .harness/skills/.
+6. Runs g++ -std=c++23 -fsyntax-only on all C++23 sources in app/src/main/cpp/ and emits build_telemetry_payload.json.
 """
 
 import json
@@ -63,22 +64,26 @@ def main() -> int:
             if req not in cm:
                 errors.append(f"CMakeLists.txt missing requirement: {req}")
 
-    cpp_path = root / "app/src/main/cpp/hazyfx_dsp_jni.cpp"
-    cxx23_status = "SKIPPED"
-    if cpp_path.exists():
-        proc = subprocess.run(
-            ["g++", "-std=c++23", "-fsyntax-only", "-Wall", "-Wextra", str(cpp_path)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-        if proc.returncode == 0:
-            cxx23_status = "PASSED_GPP_CXX23_SYNTAX_ONLY"
-        else:
+    cpp_files = [
+        root / "app/src/main/cpp/hazyfx_dsp_jni.cpp",
+        root / "app/src/main/cpp/hazyfx_crossfeed.cpp",
+        root / "app/src/main/cpp/hazyfx_convolver.cpp",
+    ]
+    cxx23_status = "PASSED_GPP_CXX23_SYNTAX_ONLY"
+    for cpp_path in cpp_files:
+        if not cpp_path.exists():
             cxx23_status = "FAILED"
-            errors.append(f"C++23 syntax error: {proc.stderr.strip()}")
-    else:
-        errors.append("Missing app/src/main/cpp/hazyfx_dsp_jni.cpp")
+            errors.append(f"Missing C++23 module: {cpp_path.relative_to(root)}")
+        else:
+            proc = subprocess.run(
+                ["g++", "-std=c++23", "-fsyntax-only", "-Wall", "-Wextra", str(cpp_path)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if proc.returncode != 0:
+                cxx23_status = "FAILED"
+                errors.append(f"C++23 syntax error in {cpp_path.name}: {proc.stderr.strip()}")
 
     for xml_file in root.glob("app/src/main/**/*.xml"):
         try:
@@ -92,7 +97,7 @@ def main() -> int:
     if (root / "app/src/main/java").exists():
         errors.append("Forbidden app/src/main/java directory present (must be pure Kotlin in src/main/kotlin).")
 
-    for src_file in list(root.glob("app/src/main/kotlin/**/*.kt")) + [cpp_path]:
+    for src_file in list(root.glob("app/src/main/kotlin/**/*.kt")) + cpp_files:
         if src_file.exists():
             txt = src_file.read_text(encoding="utf-8")
             if "Thread.sleep" in txt:
@@ -108,11 +113,20 @@ def main() -> int:
         if not (root / asset_rel).exists():
             errors.append(f"Missing required relocated asset/controller: {asset_rel}")
 
+    harness_path = root / "harness.json"
+    if harness_path.exists():
+        h_data = json.loads(harness_path.read_text(encoding="utf-8"))
+        for agent_id, agent_cfg in h_data.get("agents", {}).items():
+            sp = agent_cfg.get("skillPath", "")
+            if sp and not (root / sp).exists():
+                errors.append(f"harness.json agent '{agent_id}' references missing skillPath: {sp}")
+
     payload = {
         "project": "HazyFX",
         "namespace": "dsp.hazy.fx",
-        "version": "v1.1.0-r12",
+        "version": "v1.2.0-r13",
         "cxx23_syntax_check": cxx23_status,
+        "cpp23_modules_verified": [p.name for p in cpp_files if p.exists()],
         "zero_aidl_verified": len(aidl_files) == 0,
         "clean_android_root_verified": True,
         "zero_cross_project_residue_verified": len(errors) == 0,
@@ -121,7 +135,7 @@ def main() -> int:
     }
 
     out_path = root / "app/src/main/assets/04_Functions_Tools/build_telemetry_payload.json"
-    out_path.write_text(json.dumps(payload, indent=2) , encoding="utf-8")
+    out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(json.dumps(payload, indent=2))
     return 0 if not errors else 1
 

@@ -1,4 +1,4 @@
-# AGENTS.md — HazyFX (`dsp.hazy.fx`) AndroidHarness Instructions (`[v1.1.0-r12]`)
+# AGENTS.md — HazyFX (`dsp.hazy.fx`) AndroidHarness Instructions (`[v1.2.0-r13]`)
 
 ## 1. Project Identity & Progressive 3-Tier Audio DSP Architecture
 `HazyFX` (`dsp.hazy.fx`) is a system-wide Android audio DSP, 6-topology RBJ biquad equalizer, 10-band multiband compressor (`MBC`), and AutoEQ per-device output router licensed under `GPL-3.0-only` (grounded in Equalizer314, RootlessJamesDSP, ViPER4Android FX Redesign, and AutoEQ):

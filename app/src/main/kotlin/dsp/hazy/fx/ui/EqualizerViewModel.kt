@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) ViewModel StateFlow Controller for 6-Topology EQ, 10-Band MBC & AutoEQ Routing [v1.1.0-r12]
+// HazyFX (dsp.hazy.fx) ViewModel StateFlow Controller for 6-Topology EQ, 10-Band MBC, AutoEQ & Tier 2 BS2B/Convolver [v1.2.0-r13]
 package dsp.hazy.fx.ui
 
 import androidx.lifecycle.ViewModel
@@ -9,6 +9,8 @@ import dsp.hazy.fx.model.AudioOutputRouteType
 import dsp.hazy.fx.model.AutoEqCategory
 import dsp.hazy.fx.model.AutoEqPresetRepository
 import dsp.hazy.fx.model.BiquadFilterType
+import dsp.hazy.fx.model.Bs2bCrossfeedProfile
+import dsp.hazy.fx.model.ConvolverIrPreset
 import dsp.hazy.fx.model.DspProcessingTier
 import dsp.hazy.fx.model.EqPreset
 import dsp.hazy.fx.model.EqualizerApoParser
@@ -37,6 +39,36 @@ class EqualizerViewModel : ViewModel() {
 
     fun selectProcessingTier(tier: DspProcessingTier) {
         _state.update { recalculateTelemetry(it.copy(activeTier = tier)) }
+    }
+
+    fun setBs2bEnabled(enabled: Boolean) {
+        _state.update { current ->
+            current.copy(tier2Config = current.tier2Config.copy(bs2bEnabled = enabled))
+        }
+    }
+
+    fun selectBs2bProfile(profile: Bs2bCrossfeedProfile) {
+        _state.update { current ->
+            current.copy(tier2Config = current.tier2Config.copy(bs2bEnabled = true, bs2bProfile = profile))
+        }
+    }
+
+    fun setConvolverEnabled(enabled: Boolean) {
+        _state.update { current ->
+            current.copy(tier2Config = current.tier2Config.copy(convolverEnabled = enabled))
+        }
+    }
+
+    fun selectConvolverIrPreset(preset: ConvolverIrPreset) {
+        _state.update { current ->
+            current.copy(tier2Config = current.tier2Config.copy(convolverEnabled = true, convolverIrPreset = preset))
+        }
+    }
+
+    fun setConvolverWetMix(wetMix: Float) {
+        _state.update { current ->
+            current.copy(tier2Config = current.tier2Config.copy(convolverWetMix = wetMix.coerceIn(0.0f, 1.0f)))
+        }
     }
 
     fun setPreampDb(preampDb: Float) {

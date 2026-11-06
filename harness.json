@@ -4,7 +4,7 @@
     "name": "HazyFX-Sound-Pantheon-Workspace",
     "projectId": "HazyFX",
     "namespace": "dsp.hazy.fx",
-    "version": "v1.1.0-r12",
+    "version": "v1.2.0-r13",
     "license": "GPL-3.0-only",
     "instructionsFile": "AGENTS.md",
     "references": [

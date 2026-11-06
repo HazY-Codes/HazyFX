@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) AGSL Hardware-Accelerated OLED Visualizer Shader & Asset Uniform Loader [v1.1.0-r12]
+// HazyFX (dsp.hazy.fx) AGSL Hardware-Accelerated OLED Visualizer Shader & Asset Uniform Loader [v1.2.0-r13]
 package dsp.hazy.fx.ui
 
 import android.content.Context
