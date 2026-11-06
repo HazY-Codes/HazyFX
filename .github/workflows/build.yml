@@ -41,13 +41,16 @@ jobs:
         with:
           cmake-version: '4.4.5'
 
-      - name: Set up Android SDK 36 & NDK r30 (30.0.16248370)
-        uses: android-actions/setup-android@v3
-
-      - name: Install SDK 36, Build-Tools 36.0.0, NDK r30 & Bridge CMake 4.4.5 into ANDROID_HOME
+      - name: Install SDK 36, Build-Tools 36.0.0, NDK r30 & Bridge CMake 4.4.5 (Native cmdline-tools, Zero Deprecated 'tools' Package)
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          SDKMANAGER_BIN="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER_BIN" ]; then
+            SDKMANAGER_BIN="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)"
+          fi
+          yes | "$SDKMANAGER_BIN" --licenses > /dev/null || true
+          "$SDKMANAGER_BIN" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
           mkdir -p "$ANDROID_HOME/cmake/4.4.5/bin"
           ln -sf "$(which cmake)" "$ANDROID_HOME/cmake/4.4.5/bin/cmake"
           ln -sf "$(which ctest)" "$ANDROID_HOME/cmake/4.4.5/bin/ctest"
@@ -75,8 +78,11 @@ jobs:
             keytool -genkeypair -v -keystore app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Run Optional Local Agent Probes (Skipped When /agents/ Excluded From Release)
+      - name: Run C++23 Syntax Check & Optional Local Agent Probes
         run: |
+          for cpp_file in app/src/main/cpp/*.cpp; do
+            g++ -std=c++23 -fsyntax-only -Wall -Wextra "$cpp_file"
+          done
           if [ -d agents/04_Functions_Tools ]; then
             python3 agents/04_Functions_Tools/semver_manager.py --check
             python3 agents/04_Functions_Tools/verify_hazyfx_project.py

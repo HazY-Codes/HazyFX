@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Semantic Version Tag (e.g. v1.2.0-r16)'
+        description: 'Semantic Version Tag (e.g. v1.3.0-r18)'
         required: false
-        default: 'v1.2.0-r16'
+        default: 'v1.3.0-r18'
 
 permissions:
   contents: write
@@ -45,13 +45,16 @@ jobs:
         with:
           cmake-version: '4.4.5'
 
-      - name: Set up Android SDK 36 & NDK r30
-        uses: android-actions/setup-android@v3
-
-      - name: Bridge CMake 4.4.5 & Build Release APK
+      - name: Install SDK 36, NDK r30, Bridge CMake 4.4.5 & Build Release APK (Native cmdline-tools, Zero Deprecated 'tools' Package)
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          SDKMANAGER_BIN="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER_BIN" ]; then
+            SDKMANAGER_BIN="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)"
+          fi
+          yes | "$SDKMANAGER_BIN" --licenses > /dev/null || true
+          "$SDKMANAGER_BIN" --install "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
           mkdir -p "$ANDROID_HOME/cmake/4.4.5/bin"
           ln -sf "$(which cmake)" "$ANDROID_HOME/cmake/4.4.5/bin/cmake"
           ln -sf "$(which ctest)" "$ANDROID_HOME/cmake/4.4.5/bin/ctest"
