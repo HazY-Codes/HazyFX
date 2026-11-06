@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Semantic Version Tag (e.g. v1.2.0-r14)'
+        description: 'Semantic Version Tag (e.g. v1.2.0-r15)'
         required: false
-        default: 'v1.2.0-r14'
+        default: 'v1.2.0-r15'
 
 permissions:
   contents: write
@@ -48,7 +48,7 @@ jobs:
       - name: Set up Android SDK 36 & NDK r30
         uses: android-actions/setup-android@v3
 
-      - name: Bridge CMake 4.4.5 & Verify Release Readiness
+      - name: Bridge CMake 4.4.5 & Build Release APK
         run: |
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
@@ -63,6 +63,8 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           echo "cmake.dir=$ANDROID_HOME/cmake/4.4.5" >> local.properties
           [ -f gradlew ] && chmod +x gradlew
-          python3 agents/04_Functions_Tools/semver_manager.py --check
-          python3 agents/04_Functions_Tools/verify_hazyfx_project.py
+          if [ -d agents/04_Functions_Tools ]; then
+            python3 agents/04_Functions_Tools/semver_manager.py --check
+            python3 agents/04_Functions_Tools/verify_hazyfx_project.py
+          fi
           ./gradlew :app:assembleRelease :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace

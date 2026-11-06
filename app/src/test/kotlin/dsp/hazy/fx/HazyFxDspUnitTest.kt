@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) JUnit 4 Host Test Suite: RBJ 6-Topology, MBC, AutoEQ, Routing & Tier 2 BS2B/Convolver [v1.2.0-r14]
+// HazyFX (dsp.hazy.fx) JUnit 4 Host Test Suite: RBJ 6-Topology, MBC, AutoEQ, Routing & Tier 2 BS2B/Convolver [v1.2.0-r15]
 package dsp.hazy.fx
 
 import android.media.AudioDeviceInfo
@@ -118,9 +118,9 @@ class HazyFxDspUnitTest {
     }
 
     @Test
-    fun relocatedAssetPathsPointTo02PromptsInsideAssets() {
-        assertEquals("agents/02_Prompts/hazyfx_design_token_tree.json", HazyFxTokens.DESIGN_TOKEN_ASSET_PATH)
-        assertEquals("agents/02_Prompts/agsl_visualizer_shader_uniforms.json", AgslSpectrumShader.SHADER_UNIFORMS_ASSET_PATH)
+    fun oledTokensAndAgslShaderAreSelfContainedWithoutExternalAgentFiles() {
+        assertEquals(0xFF000000UL, HazyFxTokens.OledCanvasBlack.value shr 32)
+        assertTrue(AgslSpectrumShader.AGSL_SOURCE.contains("half4 main(float2 fragCoord)"))
         assertEquals(10, defaultIso10Bands().size)
     }
 

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Native C++23 6-Topology RBJ Biquad, 64-Bin FFT, BS2B Crossfeed & FFT Convolver [v1.2.0-r14]
+// HazyFX (dsp.hazy.fx) Native C++23 6-Topology RBJ Biquad, 64-Bin FFT, BS2B Crossfeed & FFT Convolver [v1.2.0-r15]
 
 #if __has_include(<jni.h>)
 #include <jni.h>
@@ -29,7 +29,7 @@ using jbyte = signed char;
 #include "hazyfx_convolver.cpp"
 
 #ifndef HAZYFX_VERSION_STRING
-#define HAZYFX_VERSION_STRING "v1.2.0-r14"
+#define HAZYFX_VERSION_STRING "v1.2.0-r15"
 #endif
 
 namespace dsp::hazy::fx {

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# HazyFX (dsp.hazy.fx) Git Ignore Rules [v1.2.0-r14]
+# HazyFX (dsp.hazy.fx) Git Ignore Rules [v1.2.0-r15]
 *.iml
 .gradle/
 /local.properties
@@ -16,7 +16,8 @@
 *.ap_
 *.dex
 
-# Local AndroidHarness & Legacy Root Folders (Preserved on Disk, Ignored by Git)
+# Local AndroidHarness & Personal Agent Files (Preserved on Disk, Ignored by Release Git)
+/agents/
 /.harness/
 /00_Intake_Specs/
 /01_Architecture/
@@ -27,13 +28,11 @@
 /.releaserc.json
 /COMMIT_MESSAGE.txt
 
-# CI/CD Required Negations (Root /agents/ Directory Tracked)
+# CI/CD Required Negations
 !gradle/wrapper/gradle-wrapper.jar
 !gradle/wrapper/gradle-wrapper.properties
+!gradle/gradle-daemon-jvm.properties
 !app/debug.keystore
 !.githooks/**
-!agents/**
-!agents/02_Prompts/**
-!agents/04_Functions_Tools/**
 !harness.json
 !AGENTS.md

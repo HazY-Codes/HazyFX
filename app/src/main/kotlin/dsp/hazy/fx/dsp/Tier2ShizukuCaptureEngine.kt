@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Tier 2 Shizuku UID 2000 AudioPlaybackCapture, BS2B Crossfeed & FFT Convolver Engine [v1.2.0-r14]
+// HazyFX (dsp.hazy.fx) Tier 2 Shizuku UID 2000 AudioPlaybackCapture, BS2B Crossfeed & FFT Convolver Engine [v1.2.0-r15]
 package dsp.hazy.fx.dsp
 
 import android.content.pm.PackageManager

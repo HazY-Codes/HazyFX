@@ -28,12 +28,13 @@ jobs:
       - name: Guarded Permissions & Boundary Verification
         run: |
           [ -f gradlew ] && chmod +x gradlew
+          g++ -std=c++23 -fsyntax-only -Wall -Wextra app/src/main/cpp/hazyfx_dsp_jni.cpp
           if [ -d agents/04_Functions_Tools ]; then
             find agents/04_Functions_Tools -type f -name "*.py" -exec chmod +x {} +
+            python3 agents/04_Functions_Tools/semver_manager.py --check
+            python3 agents/04_Functions_Tools/verify_hazyfx_project.py
+            python3 agents/04_Functions_Tools/debug_and_heal_github_actions.py --project-root . --mode audit
+            python3 agents/04_Functions_Tools/run_compose_preview_audit.py --project-root .
+            python3 agents/04_Functions_Tools/audit_android_migration_readiness.py --project-root .
+            python3 agents/04_Functions_Tools/verify_ipc_and_frro_boundaries.py --project-root .
           fi
-          python3 agents/04_Functions_Tools/semver_manager.py --check
-          python3 agents/04_Functions_Tools/verify_hazyfx_project.py
-          python3 agents/04_Functions_Tools/debug_and_heal_github_actions.py --project-root . --mode audit
-          python3 agents/04_Functions_Tools/run_compose_preview_audit.py --project-root .
-          python3 agents/04_Functions_Tools/audit_android_migration_readiness.py --project-root .
-          python3 agents/04_Functions_Tools/verify_ipc_and_frro_boundaries.py --project-root .

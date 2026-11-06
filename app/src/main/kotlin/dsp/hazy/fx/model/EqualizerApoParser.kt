@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) EqualizerAPO & AutoEQ 6-Topology Parser and 10-Band Normalizer [v1.2.0-r14]
+// HazyFX (dsp.hazy.fx) EqualizerAPO & AutoEQ 6-Topology Parser and 10-Band Normalizer [v1.2.0-r15]
 package dsp.hazy.fx.model
 
 import kotlin.math.abs

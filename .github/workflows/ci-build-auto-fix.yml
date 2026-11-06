@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   build-with-self-heal:
-    name: Build, Verify & Auto-Heal HazyFX (18-ci-gh-debugger + 12-healer)
+    name: Build, Verify & Auto-Heal HazyFX
     runs-on: ubuntu-latest
     timeout-minutes: 25
 
@@ -44,7 +44,7 @@ jobs:
       - name: Set up Android SDK 36 & NDK r30
         uses: android-actions/setup-android@v3
 
-      - name: Bridge CMake 4.4.5 & Run 18-ci-gh-debugger Auto-Healer
+      - name: Bridge CMake 4.4.5 & Verify Build
         run: |
           yes | sdkmanager --licenses > /dev/null || true
           sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
@@ -61,6 +61,7 @@ jobs:
           [ -f gradlew ] && chmod +x gradlew
           if [ -d agents/04_Functions_Tools ]; then
             find agents/04_Functions_Tools -type f -name "*.py" -exec chmod +x {} +
+            python3 agents/04_Functions_Tools/debug_and_heal_github_actions.py --project-root . --mode heal
+            python3 agents/04_Functions_Tools/verify_hazyfx_project.py
           fi
-          python3 agents/04_Functions_Tools/debug_and_heal_github_actions.py --project-root . --mode heal
-          python3 agents/04_Functions_Tools/verify_hazyfx_project.py
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon --stacktrace

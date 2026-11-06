@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Native C++23 Uniformly Partitioned Overlap-Save FFT Convolver [v1.2.0-r14]
+// HazyFX (dsp.hazy.fx) Native C++23 Uniformly Partitioned Overlap-Save FFT Convolver [v1.2.0-r15]
 // Grounded in RootlessJamesDSP Partitioned Convolution & 16KB ELF Page Alignment.
 
 #include <algorithm>

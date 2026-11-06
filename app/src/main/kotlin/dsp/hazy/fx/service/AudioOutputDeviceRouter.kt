@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Event-Driven AudioDeviceCallback Hardware Output Router [v1.2.0-r14]
+// HazyFX (dsp.hazy.fx) Event-Driven AudioDeviceCallback Hardware Output Router [v1.2.0-r15]
 package dsp.hazy.fx.service
 
 import android.content.Context

@@ -31,7 +31,7 @@ jobs:
             27-ea
           cache: 'gradle'
 
-      - name: Set up Python 3.12 for Pure-Function Controllers
+      - name: Set up Python 3.12 for Optional Local Agent Controllers
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -75,21 +75,23 @@ jobs:
             keytool -genkeypair -v -keystore app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
 
-      - name: Run HazyFX SemVer, Boundary, Compose & CI Debugger Probes
+      - name: Run Optional Local Agent Probes (Skipped When /agents/ Excluded From Release)
         run: |
-          python3 agents/04_Functions_Tools/semver_manager.py --check
-          python3 agents/04_Functions_Tools/verify_hazyfx_project.py
-          python3 agents/04_Functions_Tools/debug_and_heal_github_actions.py --project-root . --mode audit
-          python3 agents/04_Functions_Tools/run_compose_preview_audit.py --project-root .
+          if [ -d agents/04_Functions_Tools ]; then
+            python3 agents/04_Functions_Tools/semver_manager.py --check
+            python3 agents/04_Functions_Tools/verify_hazyfx_project.py
+            python3 agents/04_Functions_Tools/debug_and_heal_github_actions.py --project-root . --mode audit
+            python3 agents/04_Functions_Tools/run_compose_preview_audit.py --project-root .
+          fi
 
       - name: Execute Unit Tests, Lint & Assemble Debug APK
         run: |
           ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon --stacktrace
 
-      - name: Upload HazyFX Debug APK & Telemetry
+      - name: Upload HazyFX Debug APK
         uses: actions/upload-artifact@v4
         with:
           name: HazyFX-Debug-APK
+          if-no-files-found: ignore
           path: |
             app/build/outputs/apk/debug/*.apk
-            agents/04_Functions_Tools/build_telemetry_payload.json

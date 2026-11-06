@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# HazyFX (dsp.hazy.fx) R8 & ProGuard Rules [v1.2.0-r14]
+# HazyFX (dsp.hazy.fx) R8 & ProGuard Rules [v1.2.0-r15]
 -keepclasseswithmembernames class * {
     native <methods>;
 }

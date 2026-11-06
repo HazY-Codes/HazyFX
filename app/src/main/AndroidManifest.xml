@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-<!-- HazyFX (dsp.hazy.fx) Android Manifest [v1.2.0-r14] -->
+<!-- HazyFX (dsp.hazy.fx) Android Manifest [v1.2.0-r15] -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Native C++23 JNI Bridge & Pure-Kotlin 6-Topology RBJ, BS2B & Convolver Fallback [v1.2.0-r14]
+// HazyFX (dsp.hazy.fx) Native C++23 JNI Bridge & Pure-Kotlin 6-Topology RBJ, BS2B & Convolver Fallback [v1.2.0-r15]
 package dsp.hazy.fx.dsp
 
 import dsp.hazy.fx.model.BiquadFilterType
@@ -69,7 +69,7 @@ object NativeBiquadBridge {
         if (nativeLoaded) {
             runCatching { nativeGetEngineVersion() }.getOrNull()?.let { return it }
         }
-        return "v1.2.0-r14"
+        return "v1.2.0-r15"
     }
 
     fun computeFrequencyResponseCurveDb(

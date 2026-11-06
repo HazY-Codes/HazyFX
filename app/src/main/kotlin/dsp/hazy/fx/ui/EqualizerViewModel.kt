@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) ViewModel StateFlow Controller for 6-Topology EQ, 10-Band MBC, AutoEQ & Tier 2 BS2B/Convolver [v1.2.0-r14]
+// HazyFX (dsp.hazy.fx) ViewModel StateFlow Controller for 6-Topology EQ, 10-Band MBC, AutoEQ & Tier 2 BS2B/Convolver [v1.2.0-r15]
 package dsp.hazy.fx.ui
 
 import androidx.lifecycle.ViewModel
