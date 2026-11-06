@@ -1,0 +1,11 @@
+{
+  "project": "HazyFX",
+  "namespace": "dsp.hazy.fx",
+  "version": "v1.1.0-r12",
+  "cxx23_syntax_check": "PASSED_GPP_CXX23_SYNTAX_ONLY",
+  "zero_aidl_verified": true,
+  "clean_android_root_verified": true,
+  "zero_cross_project_residue_verified": true,
+  "errors": [],
+  "exit_code": 0
+}

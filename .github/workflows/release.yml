@@ -1,0 +1,68 @@
+name: Build & Publish Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Semantic Version Tag (e.g. v1.1.0-r12)'
+        required: false
+        default: 'v1.1.0-r12'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build Signed HazyFX APK & Publish Checksums
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout HazyFX Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21 & JDK 27
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: |
+            21
+            27-ea
+          cache: 'gradle'
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up CMake 4.4.5
+        uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: '4.4.5'
+
+      - name: Set up Android SDK 36 & NDK r30
+        uses: android-actions/setup-android@v3
+
+      - name: Bridge CMake 4.4.5 & Verify Release Readiness
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
+          mkdir -p "$ANDROID_HOME/cmake/4.4.5/bin"
+          ln -sf "$(which cmake)" "$ANDROID_HOME/cmake/4.4.5/bin/cmake"
+          ln -sf "$(which ctest)" "$ANDROID_HOME/cmake/4.4.5/bin/ctest"
+          ln -sf "$(which cpack)" "$ANDROID_HOME/cmake/4.4.5/bin/cpack"
+          if [ -f "$ANDROID_HOME/cmake/3.22.1/bin/ninja" ]; then
+            cp -f "$ANDROID_HOME/cmake/3.22.1/bin/ninja" "$ANDROID_HOME/cmake/4.4.5/bin/ninja"
+            chmod +x "$ANDROID_HOME/cmake/4.4.5/bin/ninja"
+          fi
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          echo "cmake.dir=$ANDROID_HOME/cmake/4.4.5" >> local.properties
+          [ -f gradlew ] && chmod +x gradlew
+          python3 app/src/main/assets/04_Functions_Tools/semver_manager.py --check
+          python3 app/src/main/assets/04_Functions_Tools/verify_hazyfx_project.py
+          ./gradlew :app:assembleRelease :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace

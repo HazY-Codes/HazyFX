@@ -1,0 +1,95 @@
+name: Android CI Build & Verify
+
+on:
+  push:
+    branches: [ "main", "debug" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-verify:
+    name: JDK 27, SDK 36, NDK r30 & CMake 4.4.5 Build Matrix
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout HazyFX Repository (Full History for SemVer)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 21 (Host SDK CLI) & JDK 27 (Gradle Toolchain)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: |
+            21
+            27-ea
+          cache: 'gradle'
+
+      - name: Set up Python 3.12 for Pure-Function Controllers
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up CMake 4.4.5
+        uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: '4.4.5'
+
+      - name: Set up Android SDK 36 & NDK r30 (30.0.16248370)
+        uses: android-actions/setup-android@v3
+
+      - name: Install SDK 36, Build-Tools 36.0.0, NDK r30 & Bridge CMake 4.4.5 into ANDROID_HOME
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" "cmake;3.22.1"
+          mkdir -p "$ANDROID_HOME/cmake/4.4.5/bin"
+          ln -sf "$(which cmake)" "$ANDROID_HOME/cmake/4.4.5/bin/cmake"
+          ln -sf "$(which ctest)" "$ANDROID_HOME/cmake/4.4.5/bin/ctest"
+          ln -sf "$(which cpack)" "$ANDROID_HOME/cmake/4.4.5/bin/cpack"
+          if [ -f "$ANDROID_HOME/cmake/3.22.1/bin/ninja" ]; then
+            cp -f "$ANDROID_HOME/cmake/3.22.1/bin/ninja" "$ANDROID_HOME/cmake/4.4.5/bin/ninja"
+            chmod +x "$ANDROID_HOME/cmake/4.4.5/bin/ninja"
+          fi
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          echo "cmake.dir=$ANDROID_HOME/cmake/4.4.5" >> local.properties
+
+      - name: Guarded Permissions & Keystore Bootstrap
+        run: |
+          if [ ! -s "gradle/wrapper/gradle-wrapper.jar" ]; then
+            gradle wrapper --gradle-version 9.8.2
+          fi
+          [ -f gradlew ] && chmod +x gradlew
+          if [ -d app/src/main/assets/04_Functions_Tools ]; then
+            find app/src/main/assets/04_Functions_Tools -type f \( -name "*.py" -o -name "*.sh" \) -exec chmod +x {} +
+          fi
+          if [ -d .githooks ]; then
+            find .githooks -type f -exec chmod +x {} +
+          fi
+          if [ ! -f app/debug.keystore ]; then
+            keytool -genkeypair -v -keystore app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Run HazyFX SemVer, Boundary, Compose & CI Debugger Probes
+        run: |
+          python3 app/src/main/assets/04_Functions_Tools/semver_manager.py --check
+          python3 app/src/main/assets/04_Functions_Tools/verify_hazyfx_project.py
+          python3 app/src/main/assets/04_Functions_Tools/debug_and_heal_github_actions.py --project-root . --mode audit
+          python3 app/src/main/assets/04_Functions_Tools/run_compose_preview_audit.py --project-root .
+
+      - name: Execute Unit Tests, Lint & Assemble Debug APK
+        run: |
+          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Upload HazyFX Debug APK & Telemetry
+        uses: actions/upload-artifact@v4
+        with:
+          name: HazyFX-Debug-APK
+          path: |
+            app/build/outputs/apk/debug/*.apk
+            app/src/main/assets/04_Functions_Tools/build_telemetry_payload.json

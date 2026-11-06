@@ -1,0 +1,39 @@
+name: Scheduled Health & Boundary Check
+
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-health:
+    name: Verify HazyFX Boundaries, C++23 JNI Syntax & CI Health
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout HazyFX Repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Guarded Permissions & Boundary Verification
+        run: |
+          [ -f gradlew ] && chmod +x gradlew
+          if [ -d app/src/main/assets/04_Functions_Tools ]; then
+            find app/src/main/assets/04_Functions_Tools -type f -name "*.py" -exec chmod +x {} +
+          fi
+          python3 app/src/main/assets/04_Functions_Tools/semver_manager.py --check
+          python3 app/src/main/assets/04_Functions_Tools/verify_hazyfx_project.py
+          python3 app/src/main/assets/04_Functions_Tools/debug_and_heal_github_actions.py --project-root . --mode audit
+          python3 app/src/main/assets/04_Functions_Tools/run_compose_preview_audit.py --project-root .
+          python3 app/src/main/assets/04_Functions_Tools/audit_android_migration_readiness.py --project-root .
+          python3 app/src/main/assets/04_Functions_Tools/verify_ipc_and_frro_boundaries.py --project-root .
