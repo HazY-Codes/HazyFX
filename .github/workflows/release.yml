@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Semantic Version Tag (e.g. v1.2.0-r15)'
+        description: 'Semantic Version Tag (e.g. v1.2.0-r16)'
         required: false
-        default: 'v1.2.0-r15'
+        default: 'v1.2.0-r16'
 
 permissions:
   contents: write

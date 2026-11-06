@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: GPL-3.0-only
-# HazyFX (dsp.hazy.fx) Native C++23 RBJ Biquad, FFT Telemetry, BS2B Crossfeed & Convolver [v1.2.0-r15]
+# HazyFX (dsp.hazy.fx) Native C++23 RBJ Biquad, FFT Telemetry, BS2B Crossfeed & Convolver [v1.2.0-r16]
 
 cmake_minimum_required(VERSION 4.4.5)
 
@@ -22,10 +22,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 if(NOT DEFINED HAZYFX_VERSION_STRING)
-    set(HAZYFX_VERSION_STRING "v1.2.0-r15")
+    set(HAZYFX_VERSION_STRING "v1.2.0-r16")
 endif()
 if(NOT DEFINED HAZYFX_REVISION)
-    set(HAZYFX_REVISION 15)
+    set(HAZYFX_REVISION 16)
 endif()
 
 add_library(hazyfx_dsp SHARED

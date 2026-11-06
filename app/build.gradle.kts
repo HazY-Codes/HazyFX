@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Application Module Build Script [v1.2.0-r15]
+// HazyFX (dsp.hazy.fx) Application Module Build Script [v1.2.0-r16]
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -15,7 +15,7 @@ val versionProps = Properties().apply {
         versionPropsFile.inputStream().use { load(it) }
     }
 }
-val hazyVersionName = versionProps.getProperty("VERSION_NAME", "v1.2.0-r15")
+val hazyVersionName = versionProps.getProperty("VERSION_NAME", "v1.2.0-r16")
 val hazyVersionCode = versionProps.getProperty("VERSION_CODE", "12").toIntOrNull() ?: 12
 val hazyRevision = versionProps.getProperty("VERSION_REVISION", "12").toIntOrNull() ?: 12
 

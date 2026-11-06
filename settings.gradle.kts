@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) [v1.2.0-r15]
+// HazyFX (dsp.hazy.fx) [v1.2.0-r16]
 pluginManagement {
     repositories {
         google {

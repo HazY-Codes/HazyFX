@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Curated AutoEQ & User Google Drive Profile Repository [v1.2.0-r15]
+// HazyFX (dsp.hazy.fx) Curated AutoEQ & User Google Drive Profile Repository [v1.2.0-r16]
 package dsp.hazy.fx.model
 
 object AutoEqPresetRepository {

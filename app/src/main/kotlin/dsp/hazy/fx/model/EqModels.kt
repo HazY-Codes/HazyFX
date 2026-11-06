@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Domain Models: 6-Topology RBJ Biquad, 10-Band MBC, Per-Device Routing & Tier 2 BS2B/Convolver [v1.2.0-r15]
+// HazyFX (dsp.hazy.fx) Domain Models: 6-Topology RBJ Biquad, 10-Band MBC, Per-Device Routing & Tier 2 BS2B/Convolver [v1.2.0-r16]
 package dsp.hazy.fx.model
 
 enum class DspProcessingTier(val title: String, val badge: String) {
@@ -134,7 +134,7 @@ data class EqPreset(
 )
 
 data class EqualizerState(
-    val semanticVersion: String = "v1.2.0-r15",
+    val semanticVersion: String = "v1.2.0-r16",
     val activeTier: DspProcessingTier = DspProcessingTier.TIER_1_DYNAMICS_PROCESSING,
     val masterEnabled: Boolean = true,
     val preampDb: Float = 0.0f,

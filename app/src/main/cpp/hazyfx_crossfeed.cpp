@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Native C++23 BS2B Binaural Crossfeed Engine [v1.2.0-r15]
+// HazyFX (dsp.hazy.fx) Native C++23 BS2B Binaural Crossfeed Engine [v1.2.0-r16]
 // Grounded in Bauer Stereophonic-to-Binaural DSP & RootlessJamesDSP Tier 2 Architecture.
 
 #include <algorithm>

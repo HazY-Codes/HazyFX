@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) JUnit 4 Host Test Suite: RBJ 6-Topology, MBC, AutoEQ, Routing & Tier 2 BS2B/Convolver [v1.2.0-r15]
+// HazyFX (dsp.hazy.fx) JUnit 4 Host Test Suite: RBJ 6-Topology, MBC, AutoEQ, Routing & Tier 2 BS2B/Convolver [v1.2.0-r16]
 package dsp.hazy.fx
 
 import android.media.AudioDeviceInfo

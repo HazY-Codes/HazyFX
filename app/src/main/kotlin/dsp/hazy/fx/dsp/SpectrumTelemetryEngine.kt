@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Event-Driven 64-Bin FFT & Soft-Knee MBC Gain-Reduction Engine [v1.2.0-r15]
+// HazyFX (dsp.hazy.fx) Event-Driven 64-Bin FFT & Soft-Knee MBC Gain-Reduction Engine [v1.2.0-r16]
 package dsp.hazy.fx.dsp
 
 import android.media.audiofx.Visualizer
