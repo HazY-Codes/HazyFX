@@ -4,7 +4,7 @@
     "name": "HazyFX-Sound-Pantheon-Workspace",
     "projectId": "HazyFX",
     "namespace": "dsp.hazy.fx",
-    "version": "v1.2.0-r13",
+    "version": "v1.2.0-r14",
     "license": "GPL-3.0-only",
     "instructionsFile": "AGENTS.md",
     "references": [
@@ -12,8 +12,8 @@
       "gradle/libs.versions.toml",
       "app/build.gradle.kts",
       "app/src/main/cpp/CMakeLists.txt",
-      "app/src/main/assets/02_Prompts/hazyfx_design_token_tree.json",
-      "app/src/main/assets/02_Prompts/agsl_visualizer_shader_uniforms.json"
+      "agents/02_Prompts/hazyfx_design_token_tree.json",
+      "agents/02_Prompts/agsl_visualizer_shader_uniforms.json"
     ],
     "skillsPaths": [
       ".harness/skills",

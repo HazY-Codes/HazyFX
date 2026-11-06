@@ -3,6 +3,6 @@
 # HazyFX (dsp.hazy.fx) Commit Header Gate [v1.1.0-r12]
 set -euo pipefail
 MSG_FILE="$1"
-if [ -f "app/src/main/assets/04_Functions_Tools/semver_manager.py" ]; then
-  python3 app/src/main/assets/04_Functions_Tools/semver_manager.py --validate-commit-file "$MSG_FILE"
+if [ -f "agents/04_Functions_Tools/semver_manager.py" ]; then
+  python3 agents/04_Functions_Tools/semver_manager.py --validate-commit-file "$MSG_FILE"
 fi

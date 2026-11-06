@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """
-HazyFX (dsp.hazy.fx) Dynamic Semantic Versioning Pure-Function Controller [v1.2.0-r13].
+HazyFX (dsp.hazy.fx) Dynamic Semantic Versioning Pure-Function Controller [v1.2.0-r14].
 Manages version.properties, validates [v<MAJOR>.<MINOR>.<PATCH>-r<REV>] commit headers,
 and synchronizes version tags across Gradle and CMake.
 """

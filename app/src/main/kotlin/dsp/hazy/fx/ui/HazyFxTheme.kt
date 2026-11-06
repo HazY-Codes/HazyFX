@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) WCAG 2.2 AA Pure OLED Black Material 3 Theme & Asset Token Loader [v1.2.0-r13]
+// HazyFX (dsp.hazy.fx) WCAG 2.2 AA Pure OLED Black Material 3 Theme & Asset Token Loader [v1.2.0-r14]
 package dsp.hazy.fx.ui
 
 import android.content.Context
@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 object HazyFxTokens {
-    const val DESIGN_TOKEN_ASSET_PATH = "02_Prompts/hazyfx_design_token_tree.json"
+    const val DESIGN_TOKEN_ASSET_PATH = "agents/02_Prompts/hazyfx_design_token_tree.json"
 
     val OledCanvasBlack = Color(0xFF000000)
     val SurfaceElevated = Color(0xFF0D1117)

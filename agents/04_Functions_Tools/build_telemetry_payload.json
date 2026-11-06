@@ -1,7 +1,8 @@
 {
   "project": "HazyFX",
   "namespace": "dsp.hazy.fx",
-  "version": "v1.2.0-r13",
+  "version": "v1.2.0-r14",
+  "agents_root_directory": "agents/",
   "cxx23_syntax_check": "PASSED_GPP_CXX23_SYNTAX_ONLY",
   "cpp23_modules_verified": [
     "hazyfx_dsp_jni.cpp",

@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) AGSL Hardware-Accelerated OLED Visualizer Shader & Asset Uniform Loader [v1.2.0-r13]
+// HazyFX (dsp.hazy.fx) AGSL Hardware-Accelerated OLED Visualizer Shader & Asset Uniform Loader [v1.2.0-r14]
 package dsp.hazy.fx.ui
 
 import android.content.Context
 import android.os.Build
 
 object AgslSpectrumShader {
-    const val SHADER_UNIFORMS_ASSET_PATH = "02_Prompts/agsl_visualizer_shader_uniforms.json"
+    const val SHADER_UNIFORMS_ASSET_PATH = "agents/02_Prompts/agsl_visualizer_shader_uniforms.json"
 
     const val AGSL_SOURCE = """
         uniform float2 uResolution;

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Pure OLED Material 3 DAW Equalizer, AGSL Visualizer, MBC, AutoEQ & Tier 2 BS2B/Convolver Screen [v1.2.0-r13]
+// HazyFX (dsp.hazy.fx) Pure OLED Material 3 DAW Equalizer, AGSL Visualizer, MBC, AutoEQ & Tier 2 BS2B/Convolver Screen [v1.2.0-r14]
 package dsp.hazy.fx.ui
 
 import androidx.compose.foundation.BorderStroke

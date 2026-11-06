@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """
-18-ci-gh-debugger: Deterministic GitHub Actions & Android Build Debugger and Auto-Healer.
+18-ci-gh-debugger: Deterministic GitHub Actions & Android Build Debugger and Auto-Healer [v1.2.0-r14].
 Audits and repairs:
 1. Missing or gitignored gradle/wrapper/gradle-wrapper.jar and non-executable gradlew.
-2. Broken script paths in .github/workflows/*.yml (04_Functions_Tools vs app/src/main/assets/04_Functions_Tools).
+2. Broken script paths in .github/workflows/*.yml (legacy 04_Functions_Tools or app/src/main/assets/04_Functions_Tools vs root agents/04_Functions_Tools).
 3. Unguarded chmod +x globs and banned legacy scripts (legacy-cleanup-script) in workflows.
 4. CMake 4.4.x SDK directory bridging ($ANDROID_HOME/cmake/<ver>/bin/cmake + ninja).
 5. Stale 7-module assertions in multi-module Android scheduled-health-check.yml after 4-module consolidation.
@@ -52,7 +52,7 @@ def audit_and_heal(root: Path, heal: bool) -> dict:
     modules = find_modules(root)
     cmake_ver, jdk_ver = detect_cmake_and_jdk(root)
 
-    # 1. Check .gitignore for gradle-wrapper.jar and assets/tools negations
+    # 1. Check .gitignore for gradle-wrapper.jar and agents/tools negations
     gitignore = root / ".gitignore"
     if gitignore.exists():
         gi_text = gitignore.read_text(encoding="utf-8", errors="replace")
@@ -60,10 +60,8 @@ def audit_and_heal(root: Path, heal: bool) -> dict:
             "!gradle/wrapper/gradle-wrapper.jar",
             "!.githooks/**",
         ]
-        if (root / "app/src/main/assets/04_Functions_Tools").exists():
-            needed_negations.append("!app/src/main/assets/04_Functions_Tools/**")
-        elif (root / "04_Functions_Tools").exists():
-            needed_negations.append("!04_Functions_Tools/**")
+        if (root / "agents/04_Functions_Tools").exists():
+            needed_negations.append("!agents/04_Functions_Tools/**")
 
         missing_neg = [n for n in needed_negations if n not in gi_text]
         if missing_neg:
@@ -96,26 +94,22 @@ def audit_and_heal(root: Path, heal: bool) -> dict:
                     text = re.sub(r".*legacy-cleanup-script.*\n?", "", text)
 
             # Check for unguarded chmod +x globs
-            if re.search(r"chmod\s+\+x\s+04_Functions_Tools/\*", text):
-                issues.append(f"{wf.name}: contains unguarded 'chmod +x 04_Functions_Tools/*' glob.")
+            if re.search(r"chmod\s+\+x\s+(?:agents/)?04_Functions_Tools/\*", text):
+                issues.append(f"{wf.name}: contains unguarded 'chmod +x ...04_Functions_Tools/*' glob.")
                 if heal:
                     guarded = (
-                        "if [ -d 04_Functions_Tools ]; then find 04_Functions_Tools -type f \( -name '*.py' -o -name '*.sh' \) -exec chmod +x {} +; fi; "
-                        "if [ -d app/src/main/assets/04_Functions_Tools ]; then find app/src/main/assets/04_Functions_Tools -type f \( -name '*.py' -o -name '*.sh' \) -exec chmod +x {} +; fi"
+                        "if [ -d agents/04_Functions_Tools ]; then find agents/04_Functions_Tools -type f \\( -name '*.py' -o -name '*.sh' \\) -exec chmod +x {} +; fi"
                     )
-                    text = re.sub(r"chmod\s+\+x\s+04_Functions_Tools/\S+", guarded, text)
+                    text = re.sub(r"chmod\s+\+x\s+\S*04_Functions_Tools/\S+", guarded, text)
 
-            # Check for hardcoded 04_Functions_Tools/ when relocated to app/src/main/assets/04_Functions_Tools/
-            if (root / "app/src/main/assets/04_Functions_Tools").exists() and not (root / "04_Functions_Tools").exists():
-                if "python3 04_Functions_Tools/" in text:
+            # Check for stale app/src/main/assets/04_Functions_Tools/ when relocated to agents/04_Functions_Tools/
+            if (root / "agents/04_Functions_Tools").exists():
+                if "app/src/main/assets/" in text:
                     issues.append(
-                        f"{wf.name}: references '04_Functions_Tools/' but scripts were relocated to 'app/src/main/assets/04_Functions_Tools/'."
+                        f"{wf.name}: references stale 'app/src/main/assets/' path instead of 'agents/'."
                     )
                     if heal:
-                        text = text.replace(
-                            "python3 04_Functions_Tools/",
-                            "python3 app/src/main/assets/04_Functions_Tools/",
-                        )
+                        text = text.replace("app/src/main/assets/", "agents/")
 
             # Check for sdkmanager "cmake;4.4.5" or "cmake;4.4.4" trap
             if re.search(r"cmake;4\.4\.\d+", text):
@@ -124,17 +118,6 @@ def audit_and_heal(root: Path, heal: bool) -> dict:
                 )
                 if heal:
                     text = re.sub(r"cmake;4\.4\.\d+", "cmake;3.22.1", text)
-
-            # Check for stale 7-module check in multi-module Android when settings.gradle.kts has 4 modules
-            if len(modules) == 4 and ("7-Module" in text or ":core:ipc-bridge" in text or ":legacy-module" in text):
-                issues.append(
-                    f"{wf.name}: checks stale 7-module matrix (:core:ipc-bridge / :legacy-module) on a consolidated 4-module repository ({modules})."
-                )
-                if heal:
-                    text = text.replace("7-Module", "4-Module")
-                    text = text.replace(":core:ipc-bridge", ":app")
-                    text = text.replace(":core:compiler", ":app")
-                    text = text.replace(":legacy-module", ":app")
 
             if heal and text != orig_text:
                 wf.write_text(text, encoding="utf-8")

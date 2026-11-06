@@ -65,8 +65,8 @@ jobs:
             gradle wrapper --gradle-version 9.8.2
           fi
           [ -f gradlew ] && chmod +x gradlew
-          if [ -d app/src/main/assets/04_Functions_Tools ]; then
-            find app/src/main/assets/04_Functions_Tools -type f \( -name "*.py" -o -name "*.sh" \) -exec chmod +x {} +
+          if [ -d agents/04_Functions_Tools ]; then
+            find agents/04_Functions_Tools -type f \( -name "*.py" -o -name "*.sh" \) -exec chmod +x {} +
           fi
           if [ -d .githooks ]; then
             find .githooks -type f -exec chmod +x {} +
@@ -77,10 +77,10 @@ jobs:
 
       - name: Run HazyFX SemVer, Boundary, Compose & CI Debugger Probes
         run: |
-          python3 app/src/main/assets/04_Functions_Tools/semver_manager.py --check
-          python3 app/src/main/assets/04_Functions_Tools/verify_hazyfx_project.py
-          python3 app/src/main/assets/04_Functions_Tools/debug_and_heal_github_actions.py --project-root . --mode audit
-          python3 app/src/main/assets/04_Functions_Tools/run_compose_preview_audit.py --project-root .
+          python3 agents/04_Functions_Tools/semver_manager.py --check
+          python3 agents/04_Functions_Tools/verify_hazyfx_project.py
+          python3 agents/04_Functions_Tools/debug_and_heal_github_actions.py --project-root . --mode audit
+          python3 agents/04_Functions_Tools/run_compose_preview_audit.py --project-root .
 
       - name: Execute Unit Tests, Lint & Assemble Debug APK
         run: |
@@ -92,4 +92,4 @@ jobs:
           name: HazyFX-Debug-APK
           path: |
             app/build/outputs/apk/debug/*.apk
-            app/src/main/assets/04_Functions_Tools/build_telemetry_payload.json
+            agents/04_Functions_Tools/build_telemetry_payload.json

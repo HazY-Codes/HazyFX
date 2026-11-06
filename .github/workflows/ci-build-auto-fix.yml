@@ -59,8 +59,8 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           echo "cmake.dir=$ANDROID_HOME/cmake/4.4.5" >> local.properties
           [ -f gradlew ] && chmod +x gradlew
-          if [ -d app/src/main/assets/04_Functions_Tools ]; then
-            find app/src/main/assets/04_Functions_Tools -type f -name "*.py" -exec chmod +x {} +
+          if [ -d agents/04_Functions_Tools ]; then
+            find agents/04_Functions_Tools -type f -name "*.py" -exec chmod +x {} +
           fi
-          python3 app/src/main/assets/04_Functions_Tools/debug_and_heal_github_actions.py --project-root . --mode heal
-          python3 app/src/main/assets/04_Functions_Tools/verify_hazyfx_project.py
+          python3 agents/04_Functions_Tools/debug_and_heal_github_actions.py --project-root . --mode heal
+          python3 agents/04_Functions_Tools/verify_hazyfx_project.py

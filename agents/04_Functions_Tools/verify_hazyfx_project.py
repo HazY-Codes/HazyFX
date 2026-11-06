@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-only
 """
-HazyFX (dsp.hazy.fx) Deterministic Gate III Static, Boundary, Toolchain, Harness & C++23 JNI Verifier [v1.2.0-r13].
+HazyFX (dsp.hazy.fx) Deterministic Gate III Static, Boundary, Toolchain, Harness & C++23 JNI Verifier [v1.2.0-r14].
 Guided by shoden and shishi:
 1. Verifies Oct 2026 toolchain locks (Gradle 9.8.2, AGP 9.5.0, Kotlin 2.4.21, JDK 27, JVM 26, NDK 30.0.16248370, CMake 4.4.5 C++23).
 2. Verifies CMake policies CMP0212, CMP0157, CMP0195, CMP0215 NEW and 16KB page alignment (-Wl,-z,max-page-size=16384).
 3. Verifies GPL-3.0-only licensing, zero .aidl files, zero java source dirs, and zero Thread.sleep calls.
-4. Verifies zero cross-project residue across all repository files.
+4. Verifies all agent prompts and controller scripts reside under root agents/ (and app/src/main/assets is removed).
 5. Verifies all 22 universal agent SKILL.md manifests and 9 Sound Pantheon SKILL.md manifests in .harness/skills/.
 6. Runs g++ -std=c++23 -fsyntax-only on all C++23 sources in app/src/main/cpp/ and emits build_telemetry_payload.json.
 """
@@ -96,6 +96,8 @@ def main() -> int:
         errors.append(f"Forbidden .aidl files present: {aidl_files}")
     if (root / "app/src/main/java").exists():
         errors.append("Forbidden app/src/main/java directory present (must be pure Kotlin in src/main/kotlin).")
+    if (root / "app/src/main/assets").exists():
+        errors.append("Stale app/src/main/assets directory present (agent files must reside in root agents/).")
 
     for src_file in list(root.glob("app/src/main/kotlin/**/*.kt")) + cpp_files:
         if src_file.exists():
@@ -103,15 +105,19 @@ def main() -> int:
             if "Thread.sleep" in txt:
                 errors.append(f"Forbidden Thread.sleep found in {src_file.relative_to(root)}")
 
-    for asset_rel in [
-        "app/src/main/assets/02_Prompts/hazyfx_design_token_tree.json",
-        "app/src/main/assets/02_Prompts/agsl_visualizer_shader_uniforms.json",
-        "app/src/main/assets/04_Functions_Tools/semver_manager.py",
-        "app/src/main/assets/04_Functions_Tools/verify_hazyfx_project.py",
-        "app/src/main/assets/04_Functions_Tools/debug_and_heal_github_actions.py",
+    for agent_rel in [
+        "agents/02_Prompts/hazyfx_design_token_tree.json",
+        "agents/02_Prompts/agsl_visualizer_shader_uniforms.json",
+        "agents/04_Functions_Tools/semver_manager.py",
+        "agents/04_Functions_Tools/verify_hazyfx_project.py",
+        "agents/04_Functions_Tools/debug_and_heal_github_actions.py",
+        "agents/04_Functions_Tools/verify_android_runtime_gate.py",
+        "agents/04_Functions_Tools/run_compose_preview_audit.py",
+        "agents/04_Functions_Tools/audit_android_migration_readiness.py",
+        "agents/04_Functions_Tools/verify_ipc_and_frro_boundaries.py",
     ]:
-        if not (root / asset_rel).exists():
-            errors.append(f"Missing required relocated asset/controller: {asset_rel}")
+        if not (root / agent_rel).exists():
+            errors.append(f"Missing required root agents/ file: {agent_rel}")
 
     harness_path = root / "harness.json"
     if harness_path.exists():
@@ -124,7 +130,8 @@ def main() -> int:
     payload = {
         "project": "HazyFX",
         "namespace": "dsp.hazy.fx",
-        "version": "v1.2.0-r13",
+        "version": "v1.2.0-r14",
+        "agents_root_directory": "agents/",
         "cxx23_syntax_check": cxx23_status,
         "cpp23_modules_verified": [p.name for p in cpp_files if p.exists()],
         "zero_aidl_verified": len(aidl_files) == 0,
@@ -134,7 +141,7 @@ def main() -> int:
         "exit_code": 0 if not errors else 1,
     }
 
-    out_path = root / "app/src/main/assets/04_Functions_Tools/build_telemetry_payload.json"
+    out_path = root / "agents/04_Functions_Tools/build_telemetry_payload.json"
     out_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
     print(json.dumps(payload, indent=2))
     return 0 if not errors else 1

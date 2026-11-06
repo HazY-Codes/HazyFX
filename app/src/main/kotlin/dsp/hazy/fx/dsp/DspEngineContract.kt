@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Progressive 3-Tier DSP Engine Contract [v1.2.0-r13]
+// HazyFX (dsp.hazy.fx) Progressive 3-Tier DSP Engine Contract [v1.2.0-r14]
 package dsp.hazy.fx.dsp
 
 import dsp.hazy.fx.model.DspProcessingTier

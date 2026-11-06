@@ -1,4 +1,4 @@
-# AGENTS.md — HazyFX (`dsp.hazy.fx`) AndroidHarness Instructions (`[v1.2.0-r13]`)
+# AGENTS.md — HazyFX (`dsp.hazy.fx`) AndroidHarness Instructions (`[v1.2.0-r14]`)
 
 ## 1. Project Identity & Progressive 3-Tier Audio DSP Architecture
 `HazyFX` (`dsp.hazy.fx`) is a system-wide Android audio DSP, 6-topology RBJ biquad equalizer, 10-band multiband compressor (`MBC`), and AutoEQ per-device output router licensed under `GPL-3.0-only` (grounded in Equalizer314, RootlessJamesDSP, ViPER4Android FX Redesign, and AutoEQ):
@@ -8,11 +8,11 @@
 
 ## 2. Locked Toolchain & Build Commands (`benzaiten` & `shoden`)
 - **Toolchain Locks:** `Gradle 9.8.2`, `AGP 9.5.0`, `Kotlin 2.4.21` (`compilerOptions` DSL), `JDK 27 (27.0.1)` toolchain (`gradle/gradle-daemon-jvm.properties` + Foojay `1.0.0`) with `JvmTarget.JVM_26` / `JavaVersion.VERSION_26` (`-Xjdk-release=26`), `SDK 36` (`minSdk = 31`, `targetSdk = 36`), `NDK r30 LTS (30.0.16248370)`, `CMake 4.4.5` (`C++23`, `CMP0212`/`CMP0157`/`CMP0195`/`CMP0215` `NEW`, `-Wl,-z,max-page-size=16384`), `Compose BOM 2026.09.00`, `aidl = false`.
-- **Relocated Runtime & Controller Assets (`app/src/main/assets/`):**
-  - `python3 app/src/main/assets/04_Functions_Tools/semver_manager.py --check`
-  - `python3 app/src/main/assets/04_Functions_Tools/verify_hazyfx_project.py`
-  - `python3 app/src/main/assets/04_Functions_Tools/debug_and_heal_github_actions.py --project-root . --mode audit`
-  - `python3 app/src/main/assets/04_Functions_Tools/run_compose_preview_audit.py --project-root .`
+- **Relocated Runtime & Controller Assets (`agents/`):**
+  - `python3 agents/04_Functions_Tools/semver_manager.py --check`
+  - `python3 agents/04_Functions_Tools/verify_hazyfx_project.py`
+  - `python3 agents/04_Functions_Tools/debug_and_heal_github_actions.py --project-root . --mode audit`
+  - `python3 agents/04_Functions_Tools/run_compose_preview_audit.py --project-root .`
   - `./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug`
 
 ## 3. Agent Stack (`00`–`21`) & HazyFX Sound Pantheon Enforcers

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Foreground Audio DSP & Per-Device Output Routing Service [v1.2.0-r13]
+// HazyFX (dsp.hazy.fx) Foreground Audio DSP & Per-Device Output Routing Service [v1.2.0-r14]
 package dsp.hazy.fx.service
 
 import android.app.Notification
@@ -42,7 +42,7 @@ class HazyFxForegroundService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
-        startForeground(NOTIFICATION_ID, buildNotification("HazyFX DSP Engine Ready [v1.2.0-r13]"))
+        startForeground(NOTIFICATION_ID, buildNotification("HazyFX DSP Engine Ready [v1.2.0-r14]"))
         outputRouter = AudioOutputDeviceRouter(this) { resolvedRoute ->
             routeListener?.invoke(resolvedRoute)
         }.also { it.start() }

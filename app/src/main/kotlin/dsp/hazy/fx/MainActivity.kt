@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// HazyFX (dsp.hazy.fx) Main Activity Hosting OLED Equalizer UI & Foreground Service Binding [v1.2.0-r13]
+// HazyFX (dsp.hazy.fx) Main Activity Hosting OLED Equalizer UI & Foreground Service Binding [v1.2.0-r14]
 package dsp.hazy.fx
 
 import android.content.ComponentName

@@ -2,9 +2,9 @@
 # SPDX-License-Identifier: GPL-3.0-only
 # HazyFX (dsp.hazy.fx) Pre-Commit Static & SemVer Verifier [v1.1.0-r12]
 set -euo pipefail
-if [ -f "app/src/main/assets/04_Functions_Tools/semver_manager.py" ]; then
-  python3 app/src/main/assets/04_Functions_Tools/semver_manager.py --check
+if [ -f "agents/04_Functions_Tools/semver_manager.py" ]; then
+  python3 agents/04_Functions_Tools/semver_manager.py --check
 fi
-if [ -f "app/src/main/assets/04_Functions_Tools/verify_hazyfx_project.py" ]; then
-  python3 app/src/main/assets/04_Functions_Tools/verify_hazyfx_project.py
+if [ -f "agents/04_Functions_Tools/verify_hazyfx_project.py" ]; then
+  python3 agents/04_Functions_Tools/verify_hazyfx_project.py
 fi

@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Semantic Version Tag (e.g. v1.2.0-r13)'
+        description: 'Semantic Version Tag (e.g. v1.2.0-r14)'
         required: false
-        default: 'v1.2.0-r13'
+        default: 'v1.2.0-r14'
 
 permissions:
   contents: write
@@ -63,6 +63,6 @@ jobs:
           echo "sdk.dir=$ANDROID_HOME" > local.properties
           echo "cmake.dir=$ANDROID_HOME/cmake/4.4.5" >> local.properties
           [ -f gradlew ] && chmod +x gradlew
-          python3 app/src/main/assets/04_Functions_Tools/semver_manager.py --check
-          python3 app/src/main/assets/04_Functions_Tools/verify_hazyfx_project.py
+          python3 agents/04_Functions_Tools/semver_manager.py --check
+          python3 agents/04_Functions_Tools/verify_hazyfx_project.py
           ./gradlew :app:assembleRelease :app:assembleDebug :app:testDebugUnitTest --no-daemon --stacktrace
