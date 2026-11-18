@@ -1,0 +1,72 @@
+pipeline:
+  id: pipeline_HazY_Codes_HazyFX_build_f037
+  name: pipeline_HazY_Codes_HazyFX_build_f037
+  stages:
+    - name: Build and Test
+      id: build_and_test
+      runtime: cloud
+      platform:
+        os: linux
+        arch: amd64
+      clone:
+        enabled: true
+      cache:
+        enabled: true
+      build-intelligence:
+        enabled: true
+      steps:
+        - name: Setup JDK 21
+          id: setup_jdk
+          run:
+            shell: bash
+            script: |-
+              sudo apt-get update
+              sudo apt-get install -y openjdk-21-jdk
+              export JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
+              echo "JAVA_HOME=$JAVA_HOME" >> $HARNESS_ENV
+              echo "PATH=$JAVA_HOME/bin:$PATH" >> $HARNESS_ENV
+              java -version
+        - name: Setup Android SDK
+          id: setup_android_sdk
+          run:
+            shell: bash
+            script: |-
+              yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
+              yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" || true
+              yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "cmake;3.22.1" || true
+        - name: Setup Debug Keystore
+          id: setup_keystore
+          run:
+            shell: bash
+            script: |-
+              if [ -d app/src/main/Assets ] && [ ! -d app/src/main/assets ]; then
+                mv app/src/main/Assets app/src/main/assets
+              fi
+              chmod +x gradlew || true
+              if [ ! -f app/debug.keystore ]; then
+                keytool -genkeypair -v \
+                  -keystore app/debug.keystore \
+                  -storepass android \
+                  -alias androiddebugkey \
+                  -keypass android \
+                  -keyalg RSA \
+                  -keysize 2048 \
+                  -validity 10000 \
+                  -dname "CN=Android Debug,O=Android,C=US"
+              fi
+        - name: Build Debug APK
+          id: build
+          run:
+            shell: bash
+            script: ./gradlew assembleDebug --stacktrace
+        - name: Run Unit Tests
+          id: test
+          run:
+            shell: bash
+            script: ./gradlew testDebugUnitTest --stacktrace
+            report:
+              type: junit
+              paths:
+                - app/build/test-results/testDebugUnitTest/*.xml
+  tags:
+    onboarding: "true"
