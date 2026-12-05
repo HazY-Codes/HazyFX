@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- [v1.1.0-r9] feat(res): backup rules for HazyFX -->
 <full-backup-content>
     <include domain="sharedpref" path="." />
 </full-backup-content>

@@ -1,6 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- [v1.1.0-r9] feat(res): define HazyFX string resources -->
 <resources>
     <string name="app_name">HazyFX</string>
-    <string name="service_notification_channel">HazyFX Audio DSP Engine</string>
 </resources>

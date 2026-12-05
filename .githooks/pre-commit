@@ -1,0 +1,12 @@
+#!/usr/bin/env sh
+# [v1.3.0-r19] chore(hooks): enforce C++23 syntax and zero .aidl boundary before commit
+set -e
+if [ -d "agents" ] || [ -d ".harness" ]; then
+  echo "ERROR: Personal agent directories (agents/, .harness/) must not be committed to the build repository." >&2
+  exit 1
+fi
+for cpp_file in app/src/main/cpp/*.cpp; do
+  if [ -f "$cpp_file" ]; then
+    g++ -std=c++23 -fsyntax-only -Wall -Wextra "$cpp_file"
+  fi
+done

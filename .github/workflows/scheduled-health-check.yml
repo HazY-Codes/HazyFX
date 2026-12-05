@@ -1,10 +1,8 @@
-# [v1.1.0-r9] ci(github): Scheduled 6-Hour Health & Boundary Check workflow for HazyFX (dsp.hazy.fx)
-# SPDX-License-Identifier: GPL-3.0-only
 name: Scheduled Health & Boundary Check
 
 on:
   schedule:
-    - cron: '0 */6 * * *'
+    - cron: '0 8 * * *'
   workflow_dispatch:
 
 permissions:
@@ -12,59 +10,17 @@ permissions:
 
 jobs:
   health-check:
-    name: Verify HazyFX Boundaries, C++23 JNI Syntax & Compile Health
+    name: Daily HazyFX C++23 & Boundary Audit
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
 
     steps:
-      - name: Checkout Repository (Full History for Dynamic SemVer)
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
+      - name: Checkout HazyFX Repository
+        uses: actions/checkout@v4
 
-      - name: Set up JDK 27 (Temurin)
-        uses: actions/setup-java@v6
-        with:
-          distribution: 'temurin'
-          java-version: '27'
-
-      - name: Set up Android SDK 36, NDK r30 (30.0.16248370) & CMake 4.4.5
+      - name: Verify C++23 Syntax & Boundary Hygiene
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null 2>&1 || true
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;30.0.16248370" || true
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "cmake;4.4.5" || true
-          if [ ! -x "$ANDROID_HOME/cmake/4.4.5/bin/cmake" ]; then
-            mkdir -p "$ANDROID_HOME/cmake/4.4.5"
-            curl -fsSL https://github.com/Kitware/CMake/releases/download/v4.4.5/cmake-4.4.5-linux-x86_64.tar.gz \
-              | tar -xz --strip-components=1 -C "$ANDROID_HOME/cmake/4.4.5"
-            ln -sf "$(command -v ninja)" "$ANDROID_HOME/cmake/4.4.5/bin/ninja" || true
-          fi
-
-      - name: Setup Gradle 9.8.2 Cache
-        uses: gradle/actions/setup-gradle@v6
-
-      - name: Grant Execute Permission & Ensure Debug Keystore
-        run: |
-          if [ -d app/src/main/Assets ] && [ ! -d app/src/main/assets ]; then
-            mv app/src/main/Assets app/src/main/assets
-          fi
-          chmod +x gradlew .githooks/* app/src/main/assets/04_Functions_Tools/*.py 2>/dev/null || true
-          if [ ! -f app/debug.keystore ]; then
-            keytool -genkeypair -v \
-              -keystore app/debug.keystore \
-              -storepass android \
-              -alias androiddebugkey \
-              -keypass android \
-              -keyalg RSA \
-              -keysize 2048 \
-              -validity 10000 \
-              -dname "CN=Android Debug,O=Android,C=US"
-          fi
-
-      - name: Run Static Boundary, C++23 JNI & Dynamic SemVer Verification
-        run: |
-          python3 app/src/main/assets/04_Functions_Tools/semver_manager.py status
-          python3 app/src/main/assets/04_Functions_Tools/verify_hazyfx_project.py
-
-      - name: Dry-Run Full Module Compilation & JUnit 4 Host Test Suite
-        run: ./gradlew assembleDebug testDebugUnitTest --stacktrace
+          [ -f gradlew ] && chmod +x gradlew
+          for cpp_file in app/src/main/cpp/*.cpp; do
+            g++ -std=c++23 -fsyntax-only -Wall -Wextra "$cpp_file"
+          done

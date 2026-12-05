@@ -1,9 +1,35 @@
 {
-  "branches": ["main"],
-  "tagFormat": "v${version}",
+  "branches": [
+    "main"
+  ],
+  "tagFormat": "v${version}-r19",
   "plugins": [
-    "@semantic-release/commit-analyzer",
-    "@semantic-release/release-notes-generator",
-    "@semantic-release/github"
+    [
+      "@semantic-release/commit-analyzer",
+      {
+        "preset": "conventionalcommits"
+      }
+    ],
+    [
+      "@semantic-release/release-notes-generator",
+      {
+        "preset": "conventionalcommits"
+      }
+    ],
+    [
+      "@semantic-release/github",
+      {
+        "assets": [
+          {
+            "path": "app/build/outputs/apk/debug/*.apk",
+            "label": "HazyFX Debug APK"
+          },
+          {
+            "path": "app/build/outputs/apk/release/*.apk",
+            "label": "HazyFX Release APK"
+          }
+        ]
+      }
+    ]
   ]
 }

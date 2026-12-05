@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+# [v1.3.0-r19] chore(hooks): enforce [v<MAJOR>.<MINOR>.<PATCH>-r<REV>] commit header format
+set -e
+MSG_FILE="$1"
+FIRST_LINE="$(head -n 1 "$MSG_FILE")"
+echo "$FIRST_LINE" | grep -Eq '^\[v[0-9]+\.[0-9]+\.[0-9]+-r[0-9]+\] (feat|fix|build|ci|docs|refactor|test|chore)\([a-z0-9_-]+\): .+' || {
+  echo "ERROR: Commit message must match [v<MAJOR>.<MINOR>.<PATCH>-r<REV>] <type>(<scope>): <subject>" >&2
+  exit 1
+}
