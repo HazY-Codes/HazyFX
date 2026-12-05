@@ -1,4 +1,4 @@
-# [v1.3.0-r19] build(deps): lock SDK 36, NDK r31, CMake 4.1.2, AGP 9.5.0, Kotlin 2.4.21, JDK 21 LTS, and SDK 36-compatible Compose M3 dependencies
+# [v1.3.0-r19] build(deps): lock SDK 36, NDK r30, CMake 4.4.5, AGP 9.5.0, Kotlin 2.4.21, JDK 21 LTS, and SDK 36-compatible Compose M3 dependencies
 # SPDX-License-Identifier: GPL-3.0-only
 
 [versions]
@@ -9,7 +9,7 @@ jvmTarget = "21"
 compileSdk = "36"
 targetSdk = "36"
 minSdk = "31"
-ndk = "31.0.16996043"
+ndk = "30.0.16248370"
 cmake = "4.4.5"
 composeBom = "2025.12.00"
 coreKtx = "1.17.0"
